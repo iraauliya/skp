@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bukti Dukung Harian</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1f2937;--mu:#6b7280;--bd:#e5e7eb;--pr:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--tx:#f3f4f6;--mu:#9ca3af;--bd:#374151;--pr:#60a5fa}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{font-size:17px;margin:0}main{max-width:760px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;max-width:760px;margin:10px auto 0;padding:0 12px}
+nav button{flex:1}nav button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);cursor:pointer}
+button.pr{background:var(--pr);color:#fff;border-color:var(--pr)}button:disabled{opacity:.6}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+textarea{min-height:80px;resize:vertical}label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.badge{display:inline-block;color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-right:4px}
+.muted{color:var(--mu);font-size:13px}.warn{color:#b45309;font-size:13px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+.thumbs .x{position:absolute;top:2px;right:2px;padding:0 6px;border-radius:99px;background:#000a;color:#fff;border:0}
+dialog{border:0;border-radius:14px;padding:16px;width:min(560px,94vw);background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#0008}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90vw}
+#toast.err{background:#b91c1c}a{color:var(--pr)}
+</style>
+</head>
+<body>
+<header><h1>📋 Bukti Dukung Harian</h1><button id="btnCfg">⚙ Pengaturan</button></header>
+<nav><button data-tab="hari" class="on">Harian</button><button data-tab="rekap">Rekap</button></nav>
+<main>
+  <section id="hari">
+    <div class="row"><div><label>Tanggal</label><input type="date" id="tgl"></div>
+    <div><label>Waktu (jam kerja)</label><input id="waktu" placeholder="07.00 – 16.00"></div></div>
+    <p id="judul" class="muted"></p>
+    <div id="ringkas"></div>
+    <div id="list"></div>
+    <button class="pr" id="btnTambah" style="width:100%">+ Tambah Kegiatan</button>
+    <div class="card"><b>PDF Bukti Dukung</b>
+      <div id="pdfInfo" class="muted" style="margin:6px 0"></div>
+      <div class="row"><button class="pr" id="btnPdf">Buat / Perbarui PDF</button><button id="btnSalin">Salin link</button></div>
+    </div>
+  </section>
+  <section id="rekap" hidden>
+    <label>Bulan</label><input type="month" id="bulan"><div id="rekapList"></div>
+  </section>
+</main>
+
+<dialog id="dlgCfg"><form method="dialog" id="frmCfg">
+  <b>Pengaturan koneksi</b>
+  <label>URL Web App (Apps Script, berakhiran /exec)</label><input id="cUrl" required>
+  <label>Token / kata sandi</label><input id="cTok" type="password" required>
+  <div class="actions"><button value="x" formnovalidate>Tutup</button><button class="pr" id="cSave" value="ok">Simpan</button></div>
+</form></dialog>
+
+<dialog id="dlgForm"><form id="frm">
+  <b id="fTitle">Kegiatan</b>
+  <div class="row"><div><label>Jam mulai</label><input type="time" id="fMulai" required></div>
+  <div><label>Jam selesai</label><input type="time" id="fSelesai" required></div>
+  <div><label>RHK</label><select id="fRhk"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+  <label>Rencana Aksi (tanpa tulisan "(RHK n)", otomatis ditambahkan)</label>
+  <input id="fRencana" list="saran" required><datalist id="saran"></datalist>
+  <label>Uraian Kegiatan</label><textarea id="fUraian"></textarea>
+  <label>Hasil</label><textarea id="fHasil"></textarea>
+  <label>Foto</label><input type="file" id="fFoto" accept="image/*" multiple>
+  <div class="thumbs" id="fThumbs"></div>
+  <div class="actions"><button type="button" id="fBatal">Batal</button><button class="pr" id="fSimpan">Simpan</button></div>
+</form></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const WARNA = ['#2563eb','#059669','#d97706','#9333ea','#db2777','#0891b2'];
+let cfg = JSON.parse(localStorage.getItem('bd_cfg') || 'null');
+let cur = { tgl: hariIni(), d: null }, F = { id:'', lama:[], hapus:[], baru:[] };
+
+function hariIni(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
+function tglIndo(t){const[y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function badge(n){return `<span class="badge" style="background:${WARNA[n-1]}">RHK ${n}</span>`;}
+function thumb(id){return `https://drive.google.com/thumbnail?id=${id}&sz=w300`;}
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',err?5000:2200);}
+
+async function api(action, p={}){
+  if(!cfg){$('#dlgCfg').showModal();throw new Error('Isi pengaturan koneksi dulu');}
+  const r = await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cfg.token,action,...p})});
+  const j = await r.json(); if(!j.ok) throw new Error(j.error); return j.data;
+}
+function compress(file,max=1600,q=.8){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q));};
+  im.onerror=no;im.src=u;});}
+
+// ---- Pengaturan ----
+$('#btnCfg').onclick=()=>{$('#cUrl').value=cfg?.url||'';$('#cTok').value=cfg?.token||'';$('#dlgCfg').showModal();};
+$('#frmCfg').onsubmit=e=>{if(e.submitter?.value!=='ok')return;
+  cfg={url:$('#cUrl').value.trim(),token:$('#cTok').value};localStorage.setItem('bd_cfg',JSON.stringify(cfg));loadHari();};
+
+// ---- Tab ----
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#hari').hidden=b.dataset.tab!=='hari';$('#rekap').hidden=b.dataset.tab!=='rekap';
+  if(b.dataset.tab==='rekap')loadRekap();});
+
+// ---- Harian ----
+$('#tgl').value=cur.tgl;
+$('#tgl').onchange=()=>{if($('#tgl').value){cur.tgl=$('#tgl').value;loadHari();}};
+$('#waktu').onchange=async()=>{try{cur.d=await api('waktu',{tanggal:cur.tgl,waktu:$('#waktu').value});render();toast('Waktu tersimpan');}catch(e){toast(e.message,1);}};
+async function loadHari(){
+  $('#list').innerHTML='<p class="muted">Memuat…</p>';
+  try{cur.d=await api('hari',{tanggal:cur.tgl});render();}catch(e){toast(e.message,1);$('#list').innerHTML='';}
+}
+function render(){
+  const d=cur.d;$('#judul').textContent=tglIndo(cur.tgl);$('#waktu').value=d.waktu;
+  const rhk=[...new Set(d.kegiatan.map(k=>+k.rhk))].sort();
+  $('#ringkas').innerHTML=rhk.length?`<div class="card">RHK hari ini: ${rhk.map(badge).join('')} <span class="muted">(${d.kegiatan.length} kegiatan)</span></div>`:'';
+  $('#list').innerHTML=d.kegiatan.map((k,i)=>`<div class="card" data-id="${k.id}">
+    <div class="muted">${i+1}. ${esc(k.jam_mulai)} – ${esc(k.jam_selesai)} ${badge(k.rhk)}</div>
+    <div style="margin:4px 0"><b>${esc(k.rencana_aksi)}</b></div>
+    <div class="muted">${esc(k.uraian).slice(0,140)}${k.uraian.length>140?'…':''}</div>
+    <div class="thumbs">${k.foto.map(f=>`<img src="${thumb(f)}" loading="lazy">`).join('')}</div>
+    <div class="row" style="margin-top:8px;justify-content:flex-end"><button data-a="edit">Edit</button><button data-a="del">Hapus</button></div></div>`).join('')
+    ||'<p class="muted">Belum ada kegiatan di tanggal ini.</p>';
+  $('#pdfInfo').innerHTML=d.pdf_url?`<a href="${d.pdf_url}" target="_blank">${esc(d.pdf_url)}</a>`+(d.basi?'<div class="warn">⚠ Ada perubahan setelah PDF dibuat. Klik “Buat / Perbarui PDF”.</div>':''):'Belum ada PDF.';
+  $('#saran').innerHTML=d.saran.map(s=>`<option value="${esc(s.rencana_aksi)}">`).join('');
+}
+$('#list').onclick=async e=>{
+  const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('.card').dataset.id;
+  if(a==='edit')return bukaForm(cur.d.kegiatan.find(k=>k.id===id));
+  if(!confirm('Hapus kegiatan ini beserta fotonya?'))return;
+  try{cur.d=await api('hapus',{id,tanggal:cur.tgl});render();}catch(err){toast(err.message,1);}
+};
+$('#btnSalin').onclick=()=>{if(!cur.d?.pdf_url)return toast('Belum ada link PDF',1);navigator.clipboard.writeText(cur.d.pdf_url).then(()=>toast('Link disalin'));};
+$('#btnPdf').onclick=async()=>{
+  const b=$('#btnPdf');b.disabled=true;b.textContent='Membuat PDF… (bisa 10–60 detik)';
+  try{cur.d=await api('pdf',{tanggal:cur.tgl});render();toast('PDF siap');}catch(e){toast(e.message,1);}
+  finally{b.disabled=false;b.textContent='Buat / Perbarui PDF';}
+};
+
+// ---- Form kegiatan ----
+function bukaForm(k){
+  F={id:k?.id||'',lama:k?[...k.foto]:[],hapus:[],baru:[]};
+  $('#fTitle').textContent=k?'Edit Kegiatan':'Tambah Kegiatan';
+  $('#fMulai').value=k?.jam_mulai||'';$('#fSelesai').value=k?.jam_selesai||'';$('#fRhk').value=k?.rhk||'1';
+  $('#fRencana').value=k?.rencana_aksi||'';$('#fUraian').value=k?.uraian||'';$('#fHasil').value=k?.hasil||'';$('#fFoto').value='';
+  fotoRender();$('#dlgForm').showModal();
+}
+function fotoRender(){
+  $('#fThumbs').innerHTML=F.lama.map((id,i)=>`<div><img src="${thumb(id)}"><button type="button" class="x" data-l="${i}">✕</button></div>`).join('')
+   +F.baru.map((u,i)=>`<div><img src="${u}"><button type="button" class="x" data-b="${i}">✕</button></div>`).join('');
+}
+$('#fThumbs').onclick=e=>{const d=e.target.dataset;
+  if(d.l!==undefined)F.hapus.push(F.lama.splice(+d.l,1)[0]);
+  if(d.b!==undefined)F.baru.splice(+d.b,1);fotoRender();};
+$('#fFoto').onchange=async e=>{for(const f of e.target.files)F.baru.push(await compress(f));e.target.value='';fotoRender();};
+$('#fRencana').oninput=()=>{const s=cur.d.saran.find(x=>x.rencana_aksi===$('#fRencana').value);
+  if(!s)return;$('#fRhk').value=s.rhk;if(!$('#fUraian').value)$('#fUraian').value=s.uraian;if(!$('#fHasil').value)$('#fHasil').value=s.hasil;};
+$('#btnTambah').onclick=()=>bukaForm(null);
+$('#fBatal').onclick=()=>$('#dlgForm').close();
+$('#frm').onsubmit=async e=>{e.preventDefault();
+  const b=$('#fSimpan');b.disabled=true;b.textContent='Menyimpan…';
+  try{
+    const item={id:F.id,jam_mulai:$('#fMulai').value,jam_selesai:$('#fSelesai').value,rhk:$('#fRhk').value,
+      rencana_aksi:$('#fRencana').value.trim(),uraian:$('#fUraian').value.trim(),hasil:$('#fHasil').value.trim(),
+      hapus_foto:F.hapus,foto_baru:F.baru.map((u,i)=>({name:'f'+i,data:u.split(',')[1]}))};
+    cur.d=await api('simpan',{tanggal:cur.tgl,item});$('#dlgForm').close();render();toast('Tersimpan');
+  }catch(err){toast(err.message,1);}finally{b.disabled=false;b.textContent='Simpan';}
+};
+
+// ---- Rekap ----
+$('#bulan').value=cur.tgl.slice(0,7);$('#bulan').onchange=loadRekap;
+async function loadRekap(){
+  const el=$('#rekapList');el.innerHTML='<p class="muted">Memuat…</p>';
+  try{const r=await api('rekap',{bulan:$('#bulan').value});
+    el.innerHTML=r.map(x=>`<div class="card"><div class="row"><b>${tglIndo(x.tanggal)}</b>
+      <button data-go="${x.tanggal}" style="flex:none">Buka</button></div>
+      <div style="margin:6px 0">${x.rhk.map(badge).join('')} <span class="muted">${x.jumlah} kegiatan</span></div>
+      ${x.pdf_url?`<a href="${x.pdf_url}" target="_blank">Buka PDF</a> · <a href="#" data-copy="${x.pdf_url}">Salin link</a>${x.basi?' <span class="warn">⚠ perlu diperbarui</span>':''}`:'<span class="muted">Belum ada PDF</span>'}</div>`).join('')
+      ||'<p class="muted">Tidak ada data di bulan ini.</p>';
+  }catch(e){toast(e.message,1);el.innerHTML='';}
+}
+$('#rekapList').onclick=e=>{
+  if(e.target.dataset.copy){e.preventDefault();navigator.clipboard.writeText(e.target.dataset.copy).then(()=>toast('Link disalin'));}
+  if(e.target.dataset.go){cur.tgl=e.target.dataset.go;$('#tgl').value=cur.tgl;document.querySelector('nav button[data-tab=hari]').click();loadHari();}
+};
+
+if(cfg)loadHari();else{$('#list').innerHTML='<p class="muted">Isi pengaturan koneksi terlebih dulu (tombol ⚙ di kanan atas).</p>';}
+</script>
+</body>
+</html>
