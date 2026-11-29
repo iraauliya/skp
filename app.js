@@ -1,6 +1,6 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyvGOej1WIsRAMb9dfJflYXCOe5JbXGtU3mzMMF73nPvaDSGRD1jCJkHTKQv8pHpKed/exec';
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
