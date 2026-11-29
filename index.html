@@ -3,73 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#4f46e5">
 <title>Bukti Dukung Harian</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <h1>📋 Bukti Dukung Harian</h1>
-  <button id="btnCfg" aria-label="Pengaturan">⚙ <span class="hide-sm">Pengaturan</span></button>
-</header>
+<div class="shell" id="shell">
 
-<nav class="tabs">
-  <button data-tab="hari" class="on">Harian</button>
-  <button data-tab="rekap">Rekap &amp; Link PDF</button>
-</nav>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo">📋</span><span class="lbl">Bukti Dukung<small>SRMA 18 Blora</small></span></div>
+    <nav class="menu">
+      <a href="#" class="menu-item active" id="menuLaporan"><span class="ico">🗓️</span><span class="lbl">Laporan</span></a>
+    </nav>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-<main>
-  <section id="hari" class="layout">
-    <div class="panel-tgl card">
-      <div class="row">
-        <div><label for="tgl">Tanggal</label><input type="date" id="tgl"></div>
-        <div><label for="waktu">Waktu kerja</label><input id="waktu" placeholder="07.00 – 16.00"></div>
+  <div class="col">
+    <header class="topbar">
+      <button class="icon-btn" id="btnSide" aria-label="Buka atau tutup menu">☰</button>
+      <h1 id="pageTitle">Laporan</h1>
+      <div class="profile">
+        <div class="greet"><small id="greetSmall"></small><b id="greetName"></b></div>
+        <button class="avatar" id="btnProfile" aria-label="Profil">G</button>
+        <div class="pop" id="pop" hidden>
+          <button id="btnSet">⚙ Pengaturan</button>
+          <button id="btnOut">🚪 Keluar</button>
+        </div>
       </div>
-      <p id="judul" class="muted"></p>
-      <div id="ringkas"></div>
-    </div>
+    </header>
 
-    <div class="content">
-      <div id="list"></div>
-      <button class="pr" id="btnTambah">+ Tambah Kegiatan</button>
-    </div>
+    <main>
+      <!-- ===== Laporan: kalender / mingguan ===== -->
+      <section id="vwLap">
+        <div class="toolbar">
+          <div class="monthnav">
+            <button id="mPrev" aria-label="Bulan sebelumnya">‹</button>
+            <h2 id="mLabel"></h2>
+            <button id="mNext" aria-label="Bulan berikutnya">›</button>
+            <button id="mNow">Hari ini</button>
+          </div>
+          <div class="seg">
+            <button data-v="bulan" class="on">Kalender</button>
+            <button data-v="minggu">Mingguan</button>
+          </div>
+        </div>
+        <div id="stat" class="stat"></div>
+        <div id="cal"></div>
+        <div id="weeks" hidden></div>
+        <div class="legend">
+          <span><i class="lg ok">✓</i> PDF siap</span>
+          <span><i class="lg warn">⚠</i> PDF perlu diperbarui</span>
+          <span><i class="lg no">○</i> PDF belum dibuat</span>
+        </div>
+      </section>
 
-    <div class="panel-pdf card">
-      <b>PDF Bukti Dukung</b>
-      <div id="pdfInfo" class="muted"></div>
-      <div class="row">
-        <button class="pr" id="btnPdf">Buat / Perbarui PDF</button>
-        <button id="btnSalin">Salin link</button>
-      </div>
-    </div>
-  </section>
+      <!-- ===== Detail satu hari ===== -->
+      <section id="vwHari" hidden>
+        <div class="toolbar">
+          <button id="hBack">← Kembali</button>
+          <div class="monthnav">
+            <button id="hPrev" aria-label="Hari sebelumnya">‹</button>
+            <h2 id="hLabel"></h2>
+            <button id="hNext" aria-label="Hari berikutnya">›</button>
+          </div>
+        </div>
+        <div class="layout">
+          <div class="panel-tgl card">
+            <label for="waktu">Waktu kerja</label>
+            <input id="waktu" placeholder="07.00 – 16.00">
+            <div id="ringkas"></div>
+          </div>
+          <div class="content">
+            <div id="list"></div>
+            <button class="pr" id="btnTambah">+ Tambah Kegiatan</button>
+          </div>
+          <div class="panel-pdf card">
+            <b>PDF Bukti Dukung</b>
+            <div id="pdfInfo" class="muted"></div>
+            <div class="row">
+              <button class="pr" id="btnPdf">Buat PDF</button>
+              <button id="btnSalin">Salin link</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
 
-  <section id="rekap" hidden>
-    <div class="row rekap-bar">
-      <div><label for="bulan">Bulan</label><input type="month" id="bulan"></div>
-      <button id="btnSalinSemua">Salin semua link</button>
-    </div>
-    <div id="rekapList"></div>
-  </section>
-</main>
-
-<dialog id="dlgCfg"><form method="dialog" id="frmCfg">
-  <b>Pengaturan</b>
-  <label for="cTok">Token / kata sandi</label>
+<!-- Token / pengaturan (wajib bila token belum ada) -->
+<dialog id="dlgCfg"><form id="frmTok">
+  <h3>🔑 Masukkan token</h3>
+  <p class="muted">Token adalah kata sandi yang Anda isi di <code>TOKEN</code> (Script Properties Apps Script). Disimpan di browser perangkat ini saja.</p>
+  <label for="cTok">Token</label>
   <input id="cTok" type="password" required autocomplete="current-password">
-  <p class="muted">Token sama dengan <code>TOKEN</code> di Script Properties Apps Script. Disimpan di browser ini saja. URL Web App diatur di <code>app.js</code>.</p>
-  <div class="actions"><button value="x" formnovalidate>Tutup</button><button class="pr" value="ok">Simpan</button></div>
+  <label for="cNama">Nama untuk sapaan <span class="muted">(opsional)</span></label>
+  <input id="cNama" placeholder="mis. Pak Budi" autocomplete="name">
+  <p id="cErr" class="err"></p>
+  <div class="actions"><button type="button" id="cTutup">Tutup</button><button class="pr" id="cSimpan">Simpan &amp; Lanjutkan</button></div>
 </form></dialog>
 
+<!-- Form kegiatan -->
 <dialog id="dlgForm"><form id="frm">
-  <b id="fTitle">Kegiatan</b>
+  <h3 id="fTitle">Kegiatan</h3>
   <div class="row3">
     <div><label for="fMulai">Jam mulai</label><input type="time" id="fMulai" required></div>
     <div><label for="fSelesai">Jam selesai</label><input type="time" id="fSelesai" required></div>
     <div><label for="fRhk">RHK</label>
       <select id="fRhk"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
   </div>
-  <label for="fRencana">Rencana Aksi <span class="muted">(tanpa “(RHK n)”, otomatis ditambahkan)</span></label>
+  <label for="fRencana">Rencana Aksi <span class="muted">(tanpa “(RHK n)”, ditambahkan otomatis)</span></label>
   <input id="fRencana" list="saran" required autocomplete="off"><datalist id="saran"></datalist>
   <label for="fUraian">Uraian Kegiatan</label><textarea id="fUraian"></textarea>
   <label for="fHasil">Hasil</label><textarea id="fHasil"></textarea>
@@ -79,7 +122,13 @@
   <div class="actions"><button type="button" id="fBatal">Batal</button><button class="pr" id="fSimpan">Simpan</button></div>
 </form></dialog>
 
-<div id="toast" role="status"></div>
+<!-- Overlay loading: dialog agar selalu di atas dialog lain dan memblokir klik -->
+<dialog id="loading" aria-live="polite">
+  <div class="spin"></div>
+  <div><b id="ldTitle">Memuat…</b><p id="ldMsg"></p><p id="ldTime"></p></div>
+</dialog>
+
+<div id="toast" popover="manual" role="status"></div>
 <script src="app.js"></script>
 </body>
 </html>
