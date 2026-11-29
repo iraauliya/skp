@@ -1,0 +1,76 @@
+/* ===== Dasar (mobile-first) ===== */
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1f2937;--mu:#6b7280;--bd:#e5e7eb;--pr:#2563eb;--r:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--tx:#f3f4f6;--mu:#9ca3af;--bd:#374151;--pr:#60a5fa}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);-webkit-text-size-adjust:100%}
+h1{font-size:18px;margin:0}
+a{color:var(--pr)}code{background:var(--bd);padding:1px 5px;border-radius:5px;font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);cursor:pointer}
+button.pr{background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600}
+button:disabled{opacity:.6;cursor:default}
+input,select,textarea{width:100%;min-height:44px;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+.muted{color:var(--mu);font-size:13px}.warn{color:#b45309;font-size:13px;margin-top:4px}
+
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.tabs{display:flex;gap:6px;padding:10px 12px 0;max-width:1100px;margin:0 auto}
+.tabs button{flex:1}.tabs button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+main{max-width:1100px;margin:0 auto;padding:6px 12px 96px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:flex-end}.row>div{flex:1;min-width:0}.row>button{flex:1}
+.row3{display:grid;grid-template-columns:1fr 1fr 80px;gap:8px}
+.badge{display:inline-block;color:#fff;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-right:4px}
+
+/* ===== Halaman Harian ===== */
+.layout{display:grid;grid-template-areas:"tgl" "content" "pdf";gap:0}
+.panel-tgl{grid-area:tgl}.content{grid-area:content}.panel-pdf{grid-area:pdf}
+#pdfInfo{margin:8px 0 12px;word-break:break-all}
+#judul{margin:10px 0 0;font-weight:600;color:var(--tx);font-size:15px}
+#ringkas{margin-top:6px}
+.item .meta{font-size:13px;color:var(--mu)}
+.item .ra{margin:4px 0;font-weight:600}
+.item .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.item .btns button{min-height:40px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);display:block}
+.thumbs .x{position:absolute;top:3px;right:3px;min-height:0;width:26px;height:26px;padding:0;border-radius:99px;background:#000b;color:#fff;border:0}
+
+/* Tombol tambah: melayang di HP */
+#btnTambah{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:6;border-radius:99px;padding:12px 20px;box-shadow:0 4px 14px #0004}
+
+/* ===== Rekap ===== */
+.rekap-bar{margin:6px 0 10px}
+.rekap-item{display:grid;gap:8px}
+.rekap-item .aksi{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rekap-item .aksi button,.rekap-item .aksi a.btn{min-height:40px}
+a.btn{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;text-decoration:none;background:var(--card)}
+
+/* ===== Dialog ===== */
+dialog{border:0;border-radius:14px;padding:16px;width:min(580px,94vw);max-height:92dvh;overflow:auto;background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#0008}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-16px;padding:10px 0 4px;background:var(--card)}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90vw;z-index:20}
+#toast.err{background:#b91c1c}
+
+/* ===== HP kecil: dialog layar penuh ===== */
+@media(max-width:600px){
+  dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  .hide-sm{display:none}
+}
+
+/* ===== Desktop: dua kolom ===== */
+@media(min-width:900px){
+  main{padding-bottom:40px}
+  .layout{grid-template-columns:1fr 340px;grid-template-areas:"content tgl" "content pdf";column-gap:16px;align-items:start}
+  .panel-tgl,.panel-pdf{position:sticky;top:64px}
+  .panel-pdf{top:auto}
+  #btnTambah{position:static;width:100%;border-radius:10px;box-shadow:none;margin:6px 0 10px;padding:10px 14px}
+  #toast{bottom:24px}
+  .rekap-bar{max-width:420px}
+  .rekap-item{grid-template-columns:1fr auto;align-items:center}
+  .rekap-item .aksi{justify-content:flex-end}
+  .item .btns{justify-content:flex-start}
+}
