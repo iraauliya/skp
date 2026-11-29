@@ -1,96 +1,219 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbyvGOej1WIsRAMb9dfJflYXCOe5JbXGtU3mzMMF73nPvaDSGRD1jCJkHTKQv8pHpKed/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx5zbvExxHbqIaFtL8GOJw-D168WOzV9RJ2RPEo6Oj81Xtmcvm_wca1JjchtrN_a80u/exec';
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
-const WARNA = ['#2563eb', '#059669', '#d97706', '#9333ea', '#db2777', '#0891b2'];
+const WARNA = ['#4f46e5', '#059669', '#d97706', '#9333ea', '#db2777', '#0891b2'];
+const HARI_S = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const BLN_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
 let token = localStorage.getItem('bd_token') || '';
-let cur = { tgl: hariIni(), d: null };
-let rekapData = [];
+let nama = localStorage.getItem('bd_nama') || '';
+const S = { v: 'bulan', ym: '', cache: {}, tgl: '', d: null, weeks: [] };
 let F = { id: '', lama: [], hapus: [], baru: [] };
 
-/* ---------- Util ---------- */
-function hariIni() {
-  const n = new Date();
-  return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
-}
-function tglIndo(t) {
-  const [y, m, d] = t.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
+/* ---------- Util tanggal ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const parse = t => t.split('-').map(Number);
+const hariIni = () => { const n = new Date(); return ymd(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+const dow = t => { const [y, m, d] = parse(t); return (new Date(y, m - 1, d).getDay() + 6) % 7; };   // Senin = 0
+function addDays(t, n) { const [y, m, d] = parse(t); const x = new Date(y, m - 1, d + n); return ymd(x.getFullYear(), x.getMonth() + 1, x.getDate()); }
+function addMonth(ym, n) { const [y, m] = parse(ym); const x = new Date(y, m - 1 + n, 1); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; }
+function fmtBulan(ym) { const [y, m] = parse(ym); return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }); }
+function tglIndo(t) { const [y, m, d] = parse(t); return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-function badge(n) { return `<span class="badge" style="background:${WARNA[n - 1]}">RHK ${n}</span>`; }
-function thumb(id) { return `https://drive.google.com/thumbnail?id=${id}&sz=w300`; }
+const badge = n => `<span class="badge" style="background:${WARNA[n - 1]}">RHK ${n}</span>`;
+const chips = a => `<span class="chips">${a.map(r => `<i style="background:${WARNA[r - 1]}">${r}</i>`).join('')}</span>`;
+const thumb = id => `https://drive.google.com/thumbnail?id=${id}&sz=w300`;
+S.ym = hariIni().slice(0, 7);
+
+/* ---------- Toast ---------- */
 function toast(m, err) {
   const t = $('#toast');
-  t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block';
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200);
+  t.textContent = m; t.className = err ? 'err' : '';
+  if (t.matches(':popover-open')) t.hidePopover();
+  t.showPopover();
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.matches(':popover-open') && t.hidePopover(), err ? 5000 : 2200);
 }
-function salin(teks, pesan) {
-  navigator.clipboard.writeText(teks).then(() => toast(pesan || 'Disalin'), () => toast('Gagal menyalin', 1));
-}
+const toastErr = e => toast(e.message || String(e), 1);
+function salin(teks, pesan) { navigator.clipboard.writeText(teks).then(() => toast(pesan || 'Disalin'), () => toast('Gagal menyalin', 1)); }
 
-async function api(action, p = {}) {
+/* ---------- Overlay loading (selalu menyebut alasan) ---------- */
+let ldN = 0, ldT = 0, ldI;
+function ldShow(judul, ket) {
+  ldN++;
+  $('#ldTitle').textContent = judul; $('#ldMsg').textContent = ket || '';
+  if (ldN === 1) {
+    ldT = Date.now(); $('#ldTime').textContent = '';
+    ldI = setInterval(() => { const s = Math.floor((Date.now() - ldT) / 1000); $('#ldTime').textContent = s >= 3 ? `Sudah berjalan ${s} detik…` : ''; }, 1000);
+    $('#loading').showModal();
+  }
+}
+function ldHide() { if (--ldN <= 0) { ldN = 0; clearInterval(ldI); $('#loading').close(); } }
+$('#loading').addEventListener('cancel', e => e.preventDefault());
+$('#loading').addEventListener('close', () => { if (ldN > 0) $('#loading').showModal(); });
+
+/* ---------- API ---------- */
+async function api(action, p, ld) {
   if (API_URL.includes('GANTI_DENGAN')) throw new Error('Isi API_URL di app.js terlebih dulu');
-  if (!token) { $('#dlgCfg').showModal(); throw new Error('Isi token di Pengaturan'); }
-  const r = await fetch(API_URL, {
-    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ token, action, ...p })
-  });
-  let j;
-  try { j = await r.json(); } catch (e) { throw new Error('Respon server tidak valid. Pastikan Web App di-deploy dengan akses "Anyone".'); }
-  if (!j.ok) throw new Error(j.error);
-  return j.data;
+  if (!token) { needToken('Masukkan token untuk melanjutkan'); throw new Error('Token belum diisi'); }
+  if (ld) ldShow(ld[0], ld[1]);
+  try {
+    let r;
+    try {
+      r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, ...p }) });
+    } catch (e) { throw new Error('Tidak dapat terhubung ke server. Periksa internet dan API_URL di app.js.'); }
+    let j;
+    try { j = await r.json(); } catch (e) { throw new Error('Respon server tidak valid. Pastikan Web App di-deploy dengan akses "Anyone".'); }
+    if (!j.ok) throw new Error(j.error);
+    return j.data;
+  } catch (e) {
+    if (e.message === 'Token salah') { token = ''; localStorage.removeItem('bd_token'); needToken('Token salah. Periksa lalu masukkan ulang.'); }
+    throw e;
+  } finally { if (ld) ldHide(); }
 }
 
-function compress(file, max = 1600, q = .8) {
-  return new Promise((ok, no) => {
-    const im = new Image(), u = URL.createObjectURL(file);
-    im.onload = () => {
-      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
-      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q));
-    };
-    im.onerror = no; im.src = u;
-  });
+/* ---------- Token wajib & profil ---------- */
+function needToken(msg) {
+  $('#cErr').textContent = msg || '';
+  $('#cTok').value = token; $('#cNama').value = nama;
+  $('#cTutup').hidden = !token;
+  const d = $('#dlgCfg'); if (!d.open) d.showModal();
 }
-
-/* ---------- Pengaturan & tab ---------- */
-$('#btnCfg').onclick = () => { $('#cTok').value = token; $('#dlgCfg').showModal(); };
-$('#frmCfg').onsubmit = e => {
-  if (e.submitter?.value !== 'ok') return;
-  token = $('#cTok').value; localStorage.setItem('bd_token', token); loadHari();
+$('#dlgCfg').addEventListener('cancel', e => { if (!token) e.preventDefault(); });   // tidak bisa ditutup bila token belum ada
+$('#cTutup').onclick = () => $('#dlgCfg').close();
+$('#frmTok').onsubmit = async e => {
+  e.preventDefault();
+  const baru = $('#cTok').value.trim(), lama = token;
+  if (!baru) return;
+  $('#cErr').textContent = '';
+  token = baru; S.cache = {};
+  try {
+    await loadBulan(S.ym, true, ['Memverifikasi token', 'Mengecek token ke server Apps Script dan memuat data bulan ini…']);
+    localStorage.setItem('bd_token', token);
+    nama = $('#cNama').value.trim(); localStorage.setItem('bd_nama', nama);
+    $('#dlgCfg').close(); sapaRender(); toast('Tersimpan');
+  } catch (err) { if (token) token = lama; $('#cErr').textContent = err.message; }
 };
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  $('#hari').hidden = b.dataset.tab !== 'hari';
-  $('#rekap').hidden = b.dataset.tab !== 'rekap';
-  if (b.dataset.tab === 'rekap') loadRekap();
-});
+function sapaRender() {
+  const h = new Date().getHours();
+  $('#greetSmall').textContent = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+  $('#greetName').textContent = nama || 'Bapak/Ibu Guru';
+  $('#btnProfile').textContent = (nama || 'G').charAt(0).toUpperCase();
+}
+$('#btnProfile').onclick = e => { e.stopPropagation(); $('#pop').hidden = !$('#pop').hidden; };
+document.addEventListener('click', () => $('#pop').hidden = true);
+$('#btnSet').onclick = () => needToken('');
+$('#btnOut').onclick = () => { token = ''; localStorage.removeItem('bd_token'); S.cache = {}; renderLap(); needToken('Anda telah keluar. Masukkan token untuk masuk lagi.'); };
 
-/* ---------- Harian ---------- */
-$('#tgl').value = cur.tgl;
-$('#tgl').onchange = () => { if ($('#tgl').value) { cur.tgl = $('#tgl').value; loadHari(); } };
-$('#waktu').onchange = async () => {
-  try { cur.d = await api('waktu', { tanggal: cur.tgl, waktu: $('#waktu').value }); render(); toast('Waktu tersimpan'); }
-  catch (e) { toast(e.message, 1); }
+/* ---------- Sidebar ---------- */
+const mq = matchMedia('(max-width:899px)'), shell = $('#shell');
+if (localStorage.getItem('bd_col') === '1') shell.classList.add('collapsed');
+$('#btnSide').onclick = () => {
+  if (mq.matches) shell.classList.toggle('open');
+  else { shell.classList.toggle('collapsed'); localStorage.setItem('bd_col', shell.classList.contains('collapsed') ? 1 : 0); }
+};
+$('#scrim').onclick = () => shell.classList.remove('open');
+$('#menuLaporan').onclick = e => { e.preventDefault(); shell.classList.remove('open'); if (S.v === 'hari') kembali(); };
+
+/* ---------- Tampilan Laporan: kalender & mingguan ---------- */
+function showView(v) {
+  S.v = v;
+  $('#vwLap').hidden = v === 'hari'; $('#vwHari').hidden = v !== 'hari';
+  $('#cal').hidden = v !== 'bulan'; $('#weeks').hidden = v !== 'minggu';
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { showView(b.dataset.v); renderLap(); });
+$('#mPrev').onclick = () => gantiBulan(addMonth(S.ym, -1));
+$('#mNext').onclick = () => gantiBulan(addMonth(S.ym, 1));
+$('#mNow').onclick = () => gantiBulan(hariIni().slice(0, 7));
+function gantiBulan(ym) { S.ym = ym; renderLap(); loadBulan(ym).catch(toastErr); }
+
+async function loadBulan(ym, force, ld) {
+  if (!force && S.cache[ym]) return renderLap();
+  const r = await api('rekap', { bulan: ym }, ld || ['Memuat laporan', `Mengambil data kegiatan ${fmtBulan(ym)} dari Google Sheet…`]);
+  const m = {}; r.forEach(x => m[x.tanggal] = x);
+  S.cache[ym] = m; renderLap();
+}
+function stat(x) {
+  if (!x.pdf_url) return { c: 'no', i: '○', t: 'PDF belum dibuat' };
+  return x.basi ? { c: 'warn', i: '⚠', t: 'PDF perlu diperbarui' } : { c: 'ok', i: '✓', t: 'PDF siap' };
+}
+function renderLap() {
+  $('#mLabel').textContent = fmtBulan(S.ym);
+  const m = S.cache[S.ym] || {}, a = Object.values(m);
+  $('#stat').innerHTML = `<div><b>${a.length}</b><span>Hari terisi</span></div>
+    <div><b>${a.filter(x => x.pdf_url && !x.basi).length}</b><span>PDF siap</span></div>
+    <div><b>${a.filter(x => !x.pdf_url || x.basi).length}</b><span>Perlu PDF / diperbarui</span></div>`;
+  S.v === 'minggu' ? renderWeeks(m) : renderCal(m);
+}
+function renderCal(m) {
+  const [y, mo] = parse(S.ym), n = new Date(y, mo, 0).getDate(), lead = dow(ymd(y, mo, 1)), now = hariIni();
+  let h = HARI_S.map(x => `<div class="ch">${x}</div>`).join('') + '<div class="day empty"></div>'.repeat(lead);
+  for (let d = 1; d <= n; d++) {
+    const t = ymd(y, mo, d), x = m[t];
+    h += `<button class="day${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}${x ? ' has' : ''}" data-t="${t}" aria-label="${tglIndo(t)}">
+      <span class="num">${d}</span>${x ? chips(x.rhk) + `<span class="st ${stat(x).c}" title="${stat(x).t}">${stat(x).i}</span>` : ''}</button>`;
+  }
+  $('#cal').innerHTML = `<div class="cal">${h}</div>`;
+}
+function renderWeeks(m) {
+  const [y, mo] = parse(S.ym), n = new Date(y, mo, 0).getDate(), lead = dow(ymd(y, mo, 1)), now = hariIni();
+  S.weeks = [];
+  for (let d = 1; d <= n; d++) (S.weeks[Math.floor((lead + d - 1) / 7)] ||= []).push(ymd(y, mo, d));
+  $('#weeks').innerHTML = S.weeks.map((w, i) => {
+    const a = w.map(t => m[t]).filter(Boolean), [, , d1] = parse(w[0]), [, , d2] = parse(w[w.length - 1]);
+    return `<section class="week"><div class="week-h">
+      <div><b>Minggu ke-${i + 1}</b><span class="muted">${d1} – ${d2} ${BLN_S[mo - 1]} ${y} · ${a.length} hari terisi · ${a.filter(x => x.pdf_url).length} PDF</span></div>
+      <button data-wk="${i}">Salin link minggu ini</button></div>` +
+      w.map(t => {
+        const x = m[t], s = x && stat(x);
+        return `<div class="wrow${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}" data-t="${t}">
+          <div class="wd"><b>${HARI_S[dow(t)]}</b> ${parse(t)[2]} ${BLN_S[mo - 1]}</div>
+          <div class="wr">${x ? chips(x.rhk) + ` <span class="muted">${x.jumlah} kegiatan</span>` : '<span class="muted">Belum ada kegiatan</span>'}</div>
+          <div class="wp ${x ? s.c : 'no'}">${x ? s.i + ' ' + s.t : ''}</div>
+          <div class="wa">${x && x.pdf_url ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="${x ? '' : 'pr'}">${x ? 'Buka' : 'Isi'}</button></div>
+        </div>`;
+      }).join('') + '</section>';
+  }).join('');
+}
+$('#cal').onclick = e => { const b = e.target.closest('.day[data-t]'); if (b) bukaHari(b.dataset.t); };
+$('#weeks').onclick = e => {
+  const c = e.target.closest('[data-copy]'); if (c) return salin(c.dataset.copy, 'Link disalin');
+  const wk = e.target.closest('[data-wk]');
+  if (wk) {
+    const m = S.cache[S.ym] || {}, l = S.weeks[+wk.dataset.wk].filter(t => m[t]?.pdf_url).map(t => `${tglIndo(t)}\t${m[t].pdf_url}`);
+    return l.length ? salin(l.join('\n'), `${l.length} link disalin`) : toast('Belum ada link PDF di minggu ini', 1);
+  }
+  const r = e.target.closest('[data-t]'); if (r) bukaHari(r.dataset.t);
 };
 
-async function loadHari() {
-  $('#list').innerHTML = '<p class="muted">Memuat…</p>';
-  try { cur.d = await api('hari', { tanggal: cur.tgl }); render(); }
-  catch (e) { toast(e.message, 1); $('#list').innerHTML = ''; }
+/* ---------- Detail hari ---------- */
+async function bukaHari(t) {
+  try {
+    S.d = await api('hari', { tanggal: t }, ['Memuat kegiatan', `Mengambil kegiatan ${tglIndo(t)} dari Google Sheet…`]);
+    S.tgl = t; showView('hari'); renderHari();
+  } catch (e) { toastErr(e); }
 }
+function kembali() { S.ym = S.tgl.slice(0, 7); showView(S.lastLap || 'bulan'); loadBulan(S.ym).catch(toastErr); }
+$('#hBack').onclick = kembali;
+$('#hPrev').onclick = () => bukaHari(addDays(S.tgl, -1));
+$('#hNext').onclick = () => bukaHari(addDays(S.tgl, 1));
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => S.lastLap = b.dataset.v));
 
-function render() {
-  const d = cur.d;
-  $('#judul').textContent = tglIndo(cur.tgl);
-  $('#waktu').value = d.waktu;
+function syncCache() {   // perbarui kalender/mingguan tanpa memuat ulang
+  const d = S.d, ym = S.tgl.slice(0, 7), m = (S.cache[ym] ||= {});
+  if (!d.kegiatan.length) return delete m[S.tgl];
+  m[S.tgl] = { tanggal: S.tgl, rhk: [...new Set(d.kegiatan.map(k => k.rhk))].sort(), jumlah: d.kegiatan.length, pdf_url: d.pdf_url, basi: d.basi };
+}
+function renderHari() {
+  const d = S.d;
+  $('#hLabel').textContent = tglIndo(S.tgl); $('#waktu').value = d.waktu;
   const rhk = [...new Set(d.kegiatan.map(k => +k.rhk))].sort();
-  $('#ringkas').innerHTML = rhk.length
-    ? `RHK hari ini: ${rhk.map(badge).join('')} <span class="muted">(${d.kegiatan.length} kegiatan)</span>` : '';
+  $('#ringkas').innerHTML = rhk.length ? `RHK hari ini: ${rhk.map(badge).join('')} <span class="muted">(${d.kegiatan.length} kegiatan)</span>` : '';
   $('#list').innerHTML = d.kegiatan.map((k, i) => `
     <div class="card item" data-id="${k.id}">
       <div class="meta">${i + 1}. ${esc(k.jam_mulai)} – ${esc(k.jam_selesai)} ${badge(k.rhk)}</div>
@@ -100,25 +223,32 @@ function render() {
       <div class="btns"><button data-a="edit">Edit</button><button data-a="del">Hapus</button></div>
     </div>`).join('') || '<p class="muted">Belum ada kegiatan di tanggal ini.</p>';
   $('#pdfInfo').innerHTML = d.pdf_url
-    ? `<a href="${d.pdf_url}" target="_blank" rel="noopener">${esc(d.pdf_url)}</a>` +
-      (d.basi ? '<div class="warn">⚠ Ada perubahan setelah PDF dibuat. Klik “Buat / Perbarui PDF”.</div>' : '')
+    ? `<a href="${d.pdf_url}" target="_blank" rel="noopener">${esc(d.pdf_url)}</a>` + (d.basi ? '<div class="warn">⚠ Ada perubahan setelah PDF dibuat. Klik “Perbarui PDF”.</div>' : '')
     : 'Belum ada PDF.';
+  $('#btnPdf').textContent = d.pdf_url ? 'Perbarui PDF' : 'Buat PDF';
   $('#saran').innerHTML = d.saran.map(s => `<option value="${esc(s.rencana_aksi)}">`).join('');
+  syncCache();
 }
-
+$('#waktu').onchange = async () => {
+  try { S.d = await api('waktu', { tanggal: S.tgl, waktu: $('#waktu').value }, ['Menyimpan waktu kerja', 'Memperbarui data di Google Sheet…']); renderHari(); toast('Waktu tersimpan'); }
+  catch (e) { toastErr(e); }
+};
 $('#list').onclick = async e => {
   const a = e.target.dataset.a; if (!a) return;
   const id = e.target.closest('.card').dataset.id;
-  if (a === 'edit') return bukaForm(cur.d.kegiatan.find(k => k.id === id));
+  if (a === 'edit') return bukaForm(S.d.kegiatan.find(k => k.id === id));
   if (!confirm('Hapus kegiatan ini beserta fotonya?')) return;
-  try { cur.d = await api('hapus', { id, tanggal: cur.tgl }); render(); } catch (err) { toast(err.message, 1); }
+  try { S.d = await api('hapus', { id, tanggal: S.tgl }, ['Menghapus kegiatan', 'Menghapus data di Google Sheet dan foto di Google Drive…']); renderHari(); }
+  catch (err) { toastErr(err); }
 };
-$('#btnSalin').onclick = () => cur.d?.pdf_url ? salin(cur.d.pdf_url, 'Link disalin') : toast('Belum ada link PDF', 1);
+$('#btnSalin').onclick = () => S.d?.pdf_url ? salin(S.d.pdf_url, 'Link disalin') : toast('Belum ada link PDF', 1);
 $('#btnPdf').onclick = async () => {
-  const b = $('#btnPdf'); b.disabled = true; b.textContent = 'Membuat PDF… (10–60 detik)';
-  try { cur.d = await api('pdf', { tanggal: cur.tgl }); render(); toast('PDF siap'); }
-  catch (e) { toast(e.message, 1); }
-  finally { b.disabled = false; b.textContent = 'Buat / Perbarui PDF'; }
+  const ada = !!S.d.pdf_url;
+  try {
+    S.d = await api('pdf', { tanggal: S.tgl }, [ada ? 'Memperbarui PDF' : 'Membuat PDF',
+      'Menyusun tabel kegiatan, memasukkan foto, mengubahnya menjadi PDF, lalu mengunggah ke Google Drive. Biasanya 10–60 detik, jangan tutup halaman ini.']);
+    renderHari(); toast('PDF siap');
+  } catch (e) { toastErr(e); }
 };
 
 /* ---------- Form kegiatan ---------- */
@@ -141,12 +271,26 @@ $('#fThumbs').onclick = e => {
   if (d.b !== undefined) F.baru.splice(+d.b, 1);
   fotoRender();
 };
+function compress(file, max = 1600, q = .8) {
+  return new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q));
+    };
+    im.onerror = no; im.src = u;
+  });
+}
 $('#fFoto').onchange = async e => {
-  for (const f of e.target.files) F.baru.push(await compress(f));
+  const fs = [...e.target.files]; if (!fs.length) return;
+  ldShow('Memproses foto', `Mengecilkan ${fs.length} foto agar unggahan lebih cepat…`);
+  try { for (const f of fs) F.baru.push(await compress(f)); } catch (err) { toast('Gagal memproses salah satu foto', 1); } finally { ldHide(); }
   e.target.value = ''; fotoRender();
 };
 $('#fRencana').oninput = () => {
-  const s = cur.d.saran.find(x => x.rencana_aksi === $('#fRencana').value); if (!s) return;
+  const s = S.d.saran.find(x => x.rencana_aksi === $('#fRencana').value); if (!s) return;
   $('#fRhk').value = s.rhk;
   if (!$('#fUraian').value) $('#fUraian').value = s.uraian;
   if (!$('#fHasil').value) $('#fHasil').value = s.hasil;
@@ -155,51 +299,21 @@ $('#btnTambah').onclick = () => bukaForm(null);
 $('#fBatal').onclick = () => $('#dlgForm').close();
 $('#frm').onsubmit = async e => {
   e.preventDefault();
-  const b = $('#fSimpan'); b.disabled = true; b.textContent = 'Menyimpan…';
+  const n = F.baru.length;
   try {
     const item = {
       id: F.id, jam_mulai: $('#fMulai').value, jam_selesai: $('#fSelesai').value, rhk: $('#fRhk').value,
       rencana_aksi: $('#fRencana').value.trim(), uraian: $('#fUraian').value.trim(), hasil: $('#fHasil').value.trim(),
       hapus_foto: F.hapus, foto_baru: F.baru.map((u, i) => ({ name: 'f' + i, data: u.split(',')[1] }))
     };
-    cur.d = await api('simpan', { tanggal: cur.tgl, item });
-    $('#dlgForm').close(); render(); toast('Tersimpan');
-  } catch (err) { toast(err.message, 1); }
-  finally { b.disabled = false; b.textContent = 'Simpan'; }
-};
-
-/* ---------- Rekap ---------- */
-$('#bulan').value = cur.tgl.slice(0, 7);
-$('#bulan').onchange = loadRekap;
-async function loadRekap() {
-  const el = $('#rekapList'); el.innerHTML = '<p class="muted">Memuat…</p>';
-  try {
-    rekapData = await api('rekap', { bulan: $('#bulan').value });
-    el.innerHTML = rekapData.map(x => `
-      <div class="card rekap-item">
-        <div>
-          <b>${tglIndo(x.tanggal)}</b>
-          <div style="margin:6px 0">${x.rhk.map(badge).join('')} <span class="muted">${x.jumlah} kegiatan</span></div>
-          ${x.pdf_url ? `<div class="muted" style="word-break:break-all">${esc(x.pdf_url)}</div>` : '<span class="muted">Belum ada PDF</span>'}
-          ${x.basi ? '<div class="warn">⚠ PDF perlu diperbarui</div>' : ''}
-        </div>
-        <div class="aksi">
-          ${x.pdf_url ? `<button class="pr" data-copy="${x.pdf_url}">Salin link</button><a class="btn" href="${x.pdf_url}" target="_blank" rel="noopener">Buka</a>` : ''}
-          <button data-go="${x.tanggal}">Edit hari</button>
-        </div>
-      </div>`).join('') || '<p class="muted">Tidak ada data di bulan ini.</p>';
-  } catch (e) { toast(e.message, 1); el.innerHTML = ''; }
-}
-$('#rekapList').onclick = e => {
-  const d = e.target.dataset;
-  if (d.copy) salin(d.copy, 'Link disalin');
-  if (d.go) { cur.tgl = d.go; $('#tgl').value = d.go; document.querySelector('.tabs button[data-tab=hari]').click(); loadHari(); }
-};
-$('#btnSalinSemua').onclick = () => {
-  const baris = [...rekapData].reverse().filter(x => x.pdf_url).map(x => `${tglIndo(x.tanggal)}\t${x.pdf_url}`);
-  baris.length ? salin(baris.join('\n'), baris.length + ' link disalin') : toast('Belum ada link PDF di bulan ini', 1);
+    S.d = await api('simpan', { tanggal: S.tgl, item }, ['Menyimpan kegiatan',
+      n ? `Mengunggah ${n} foto ke Google Drive dan menyimpan data ke Google Sheet…` : 'Menyimpan data ke Google Sheet…']);
+    $('#dlgForm').close(); renderHari(); toast('Tersimpan');
+  } catch (err) { toastErr(err); }
 };
 
 /* ---------- Mulai ---------- */
-if (token) loadHari();
-else $('#list').innerHTML = '<p class="muted">Klik ⚙ Pengaturan dan isi token untuk memulai.</p>';
+sapaRender(); setInterval(sapaRender, 60000);
+renderLap();
+if (!token) needToken('Masukkan token untuk mulai memakai aplikasi.');
+else loadBulan(S.ym, true).catch(toastErr);
