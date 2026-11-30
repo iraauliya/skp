@@ -1,6 +1,6 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbwN7DN746vPrwAq9XHFeDegiem7yZFZicpam_62T6TVN4g6uxY_UMx1VPSmV2QqS-kf/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx3eeM-W9MYFLBg52j92xZdqMM5m7OtaAvaKMGquJ77aoaL5x78f7jpBQoWSXAdgTOE/exec';
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
@@ -10,7 +10,7 @@ const BLN_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'O
 
 let token = localStorage.getItem('bd_token') || '';
 let nama = localStorage.getItem('bd_nama') || '';
-const S = { v: 'bulan', ym: '', cache: {}, tgl: '', d: null, weeks: [] };
+const S = { v: 'bulan', ym: '', cache: {}, tgl: '', d: null, weeks: [], req: 0, saran: [] };
 let F = { id: '', lama: [], hapus: [], baru: [] };
 
 /* ---------- Util tanggal ---------- */
@@ -154,8 +154,9 @@ function renderCal(m) {
   let h = HARI_S.map(x => `<div class="ch">${x}</div>`).join('') + '<div class="day empty"></div>'.repeat(lead);
   for (let d = 1; d <= n; d++) {
     const t = ymd(y, mo, d), x = m[t], s = x && stat(x);
-    h += `<button class="day${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}${x ? ' has s-' + s.k : ''}" data-t="${t}" aria-label="${tglIndo(t)}${x ? ', ' + s.t : ''}">
-      <span class="num">${d}</span>${x ? chips(x.rhk) + `<span class="cnt">${x.jumlah} kegiatan</span><span class="st" title="${s.t}">${s.i}</span>` : ''}</button>`;
+    h += `<div class="day${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}${x ? ' has s-' + s.k : ''}" data-t="${t}" role="button" tabindex="0" aria-label="${tglIndo(t)}${x ? ', ' + s.t : ''}">
+      <div class="top"><span class="num">${d}</span><span class="tr">${x ? `<span class="st" title="${s.t}">${s.i}</span>` : ''}<button class="dots" data-menu="${t}" aria-label="Menu tanggal ${d}">⋮</button></span></div>
+      ${x ? chips(x.rhk) + `<span class="cnt">${x.jumlah} kegiatan</span>` : ''}</div>`;
   }
   $('#cal').innerHTML = `<div class="cal">${h}</div>`;
 }
@@ -165,39 +166,49 @@ function renderWeeks(m) {
   for (let d = 1; d <= n; d++) (S.weeks[Math.floor((lead + d - 1) / 7)] ||= []).push(ymd(y, mo, d));
   $('#weeks').innerHTML = S.weeks.map((w, i) => {
     const a = w.map(t => m[t]).filter(Boolean), [, , d1] = parse(w[0]), [, , d2] = parse(w[w.length - 1]);
-    return `<section class="week"><div class="week-h">
-      <div><b>Minggu ke-${i + 1}</b><span class="muted">${d1} – ${d2} ${BLN_S[mo - 1]} ${y} · ${a.length} hari terisi · ${a.filter(x => x.pdf_url).length} PDF</span></div>
-      <button data-wk="${i}">Salin link minggu ini</button></div>` +
+    const rentang = d1 === d2 ? `${d1} ${BLN_S[mo - 1]} ${y}` : `${d1} – ${d2} ${BLN_S[mo - 1]} ${y}`;
+    return `<section class="week"><div class="week-h"><b>Minggu ke-${i + 1}</b>
+      <span class="muted">${rentang} · ${a.length} hari terisi · ${a.filter(x => x.pdf_url).length} PDF</span></div>` +
       w.map(t => {
         const x = m[t], s = x && stat(x);
         return `<div class="wrow${dow(t) >= 5 ? ' wk' : ''}${x ? ' has s-' + s.k : ''}" data-t="${t}">
           <div class="wd"><b>${HARI_S[dow(t)]}</b> ${parse(t)[2]} ${BLN_S[mo - 1]}${t === now ? '<em class="tdy">Hari ini</em>' : ''}</div>
           <div class="wr">${x ? chips(x.rhk) + ` <span class="muted">${x.jumlah} kegiatan</span>` : '<span class="muted">Belum ada kegiatan</span>'}</div>
           <div class="wp">${x ? s.i + ' ' + s.t : ''}</div>
-          <div class="wa">${x && x.pdf_url ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="${x ? '' : 'pr'}">${x ? 'Buka' : 'Isi'}</button></div>
+          <div class="wa">${x && x.pdf_url ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="dots" data-menu="${t}" aria-label="Menu tanggal">⋮</button></div>
         </div>`;
       }).join('') + '</section>';
   }).join('');
 }
-$('#cal').onclick = e => { const b = e.target.closest('.day[data-t]'); if (b) bukaHari(b.dataset.t); };
+function menuBtn(e) {   // tombol ⋮
+  const m = e.target.closest('[data-menu]'); if (!m) return false;
+  e.stopPropagation();
+  const r = m.getBoundingClientRect(); ctxOpen(m.dataset.menu, r.right, r.bottom + 4, true);
+  return true;
+}
+$('#cal').onclick = e => { if (menuBtn(e)) return; const b = e.target.closest('.day[data-t]'); if (b) bukaHari(b.dataset.t); };
+$('#cal').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.day[data-t]')) { e.preventDefault(); bukaHari(e.target.dataset.t); } };
 $('#weeks').onclick = e => {
+  if (menuBtn(e)) return;
   const c = e.target.closest('[data-copy]'); if (c) return salin(c.dataset.copy, 'Link disalin');
-  const wk = e.target.closest('[data-wk]');
-  if (wk) {
-    const m = S.cache[S.ym] || {}, l = S.weeks[+wk.dataset.wk].filter(t => m[t]?.pdf_url).map(t => `${tglIndo(t)}\t${m[t].pdf_url}`);
-    return l.length ? salin(l.join('\n'), `${l.length} link disalin`) : toast('Belum ada link PDF di minggu ini', 1);
-  }
   const r = e.target.closest('[data-t]'); if (r) bukaHari(r.dataset.t);
 };
 
 /* ---------- Detail hari (modal) ---------- */
 const dh = $('#dlgHari');
 async function bukaHari(t) {
+  const id = ++S.req;
+  S.tgl = t; $('#hLabel').textContent = tglIndo(t);
+  $('#hLoadMsg').textContent = `Mengambil kegiatan ${tglIndo(t)} dari Google Sheet…`;
+  $('#hLoad').hidden = false; $('#hContent').hidden = true; $('#hPrev').disabled = $('#hNext').disabled = true;
+  if (!dh.open) dh.showModal();          // popup tampil lebih dulu
+  dh.scrollTop = 0;
   try {
-    S.d = await api('hari', { tanggal: t }, ['Memuat kegiatan', `Mengambil kegiatan ${tglIndo(t)} dari Google Sheet…`]);
-    S.tgl = t; renderHari(); dh.scrollTop = 0;
-    if (!dh.open) dh.showModal();
-  } catch (e) { toastErr(e); }
+    const d = await api('hari', { tanggal: t });
+    if (id !== S.req) return;
+    S.d = d; renderHari(); $('#hLoad').hidden = true; $('#hContent').hidden = false;
+  } catch (e) { if (id === S.req) { toastErr(e); dh.close(); } }
+  finally { if (id === S.req) $('#hPrev').disabled = $('#hNext').disabled = false; }
 }
 $('#hClose').onclick = () => dh.close();
 let downEl = null;
@@ -233,7 +244,7 @@ function renderHari() {
     ? `<a href="${d.pdf_url}" target="_blank" rel="noopener">${esc(d.pdf_url)}</a>` + (d.basi ? '<div class="warn">⚠ Ada perubahan setelah PDF dibuat. Klik “Perbarui PDF”.</div>' : '')
     : 'Belum ada PDF.';
   $('#btnPdf').textContent = d.pdf_url ? 'Perbarui PDF' : 'Buat PDF';
-  $('#saran').innerHTML = d.saran.map(s => `<option value="${esc(s.rencana_aksi)}">`).join('');
+  S.saran = d.saran; renderSaran();
   syncCache();
 }
 $('#waktu').onchange = async () => {
@@ -249,14 +260,26 @@ $('#list').onclick = async e => {
   catch (err) { toastErr(err); }
 };
 $('#btnSalin').onclick = () => S.d?.pdf_url ? salin(S.d.pdf_url, 'Link disalin') : toast('Belum ada link PDF', 1);
-$('#btnPdf').onclick = async () => {
-  const ada = !!S.d.pdf_url;
+const cacheOf = t => (S.cache[t.slice(0, 7)] || {})[t];
+const renderSaran = () => { $('#saran').innerHTML = (S.saran || []).map(x => `<option value="${esc(x.rencana_aksi)}">`).join(''); };
+function refreshAfter() {                    // setelah data berubah: segarkan modal bila terbuka, kalau tidak segarkan kalender
+  S.saran = S.d.saran; renderSaran();
+  if (dh.open) renderHari(); else { syncCache(); renderLap(); }
+}
+async function aksiPdf(t) {
+  const ada = !!(cacheOf(t)?.pdf_url || (S.d?.tanggal === t && S.d.pdf_url));
+  S.tgl = t;
   try {
-    S.d = await api('pdf', { tanggal: S.tgl }, [ada ? 'Memperbarui PDF' : 'Membuat PDF',
+    S.d = await api('pdf', { tanggal: t }, [ada ? 'Memperbarui PDF' : 'Membuat PDF',
       'Menyusun tabel kegiatan, memasukkan foto, mengubahnya menjadi PDF, lalu mengunggah ke Google Drive. Biasanya 10–60 detik, jangan tutup halaman ini.']);
-    renderHari(); toast('PDF siap');
+    refreshAfter(); toast('PDF siap');
   } catch (e) { toastErr(e); }
-};
+}
+$('#btnPdf').onclick = () => aksiPdf(S.tgl);
+function tambahKegiatan(t) {                 // dari menu ⋮ / klik kanan: form langsung muncul
+  S.tgl = t; bukaForm(null);
+  api('hari', { tanggal: t }).then(d => { S.saran = d.saran; renderSaran(); }).catch(() => { });   // saran rencana aksi menyusul
+}
 
 /* ---------- Form kegiatan ---------- */
 function bukaForm(k) {
@@ -265,7 +288,8 @@ function bukaForm(k) {
   $('#fMulai').value = k?.jam_mulai || ''; $('#fSelesai').value = k?.jam_selesai || '';
   $('#fRhk').value = k?.rhk || '1'; $('#fRencana').value = k?.rencana_aksi || '';
   $('#fUraian').value = k?.uraian || ''; $('#fHasil').value = k?.hasil || ''; $('#fFoto').value = '';
-  fotoRender(); $('#dlgForm').showModal();
+  $('#fErr').textContent = ''; renderSaran(); fotoRender();
+  if (!$('#dlgForm').open) $('#dlgForm').showModal();
 }
 function fotoRender() {
   $('#fThumbs').innerHTML =
@@ -294,10 +318,10 @@ $('#fFoto').onchange = async e => {
   const fs = [...e.target.files]; if (!fs.length) return;
   ldShow('Memproses foto', `Mengecilkan ${fs.length} foto agar unggahan lebih cepat…`);
   try { for (const f of fs) F.baru.push(await compress(f)); } catch (err) { toast('Gagal memproses salah satu foto', 1); } finally { ldHide(); }
-  e.target.value = ''; fotoRender();
+  e.target.value = ''; $('#fErr').textContent = ''; fotoRender();
 };
 $('#fRencana').oninput = () => {
-  const s = S.d.saran.find(x => x.rencana_aksi === $('#fRencana').value); if (!s) return;
+  const s = S.saran.find(x => x.rencana_aksi === $('#fRencana').value); if (!s) return;
   $('#fRhk').value = s.rhk;
   if (!$('#fUraian').value) $('#fUraian').value = s.uraian;
   if (!$('#fHasil').value) $('#fHasil').value = s.hasil;
@@ -306,33 +330,45 @@ $('#btnTambah').onclick = () => bukaForm(null);
 $('#fBatal').onclick = () => $('#dlgForm').close();
 $('#frm').onsubmit = async e => {
   e.preventDefault();
+  const v = { jam_mulai: $('#fMulai').value, jam_selesai: $('#fSelesai').value, rhk: $('#fRhk').value,
+    rencana_aksi: $('#fRencana').value.trim(), uraian: $('#fUraian').value.trim(), hasil: $('#fHasil').value.trim() };
+  if (Object.values(v).some(x => !x)) return ($('#fErr').textContent = 'Semua isian wajib diisi (tidak boleh kosong atau hanya spasi).');
+  if (F.lama.length + F.baru.length < 1) return ($('#fErr').textContent = 'Foto wajib diunggah, minimal 1.');
+  $('#fErr').textContent = '';
   const n = F.baru.length;
   try {
-    const item = {
-      id: F.id, jam_mulai: $('#fMulai').value, jam_selesai: $('#fSelesai').value, rhk: $('#fRhk').value,
-      rencana_aksi: $('#fRencana').value.trim(), uraian: $('#fUraian').value.trim(), hasil: $('#fHasil').value.trim(),
-      hapus_foto: F.hapus, foto_baru: F.baru.map((u, i) => ({ name: 'f' + i, data: u.split(',')[1] }))
-    };
+    const item = { id: F.id, ...v, hapus_foto: F.hapus, foto_baru: F.baru.map((u, i) => ({ name: 'f' + i, data: u.split(',')[1] })) };
     S.d = await api('simpan', { tanggal: S.tgl, item }, ['Menyimpan kegiatan',
       n ? `Mengunggah ${n} foto ke Google Drive dan menyimpan data ke Google Sheet…` : 'Menyimpan data ke Google Sheet…']);
-    $('#dlgForm').close(); renderHari(); toast('Tersimpan');
+    $('#dlgForm').close(); refreshAfter(); toast('Tersimpan');
   } catch (err) { toastErr(err); }
 };
 
-/* ---------- Klik kanan: salin link PDF ---------- */
+/* ---------- Menu tanggal: klik kanan dan tombol ⋮ ---------- */
 const ctx = $('#ctx');
 const ctxClose = () => { ctx.hidden = true; };
+function ctxOpen(t, x, y, kanan) {
+  const d = cacheOf(t);
+  let h = `<div class="ctx-h">${tglIndo(t)}</div><button data-act="add" data-t="${t}">➕ Tambahkan kegiatan</button>`;
+  if (d?.pdf_url) h += `<button data-act="copy" data-t="${t}">📋 Salin link PDF${d.basi ? '<small>PDF belum memuat perubahan terakhir</small>' : ''}</button>`;
+  if (d && (d.basi || !d.pdf_url)) h += `<button data-act="pdf" data-t="${t}">🔄 ${d.pdf_url ? 'Perbarui' : 'Buat'} PDF<small>${d.pdf_url ? 'Ada kegiatan yang belum masuk PDF' : 'Belum ada PDF untuk tanggal ini'}</small></button>`;
+  ctx.innerHTML = h; ctx.hidden = false;
+  const w = ctx.offsetWidth, hh = ctx.offsetHeight, left = kanan ? x - w : x;
+  ctx.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px';
+  ctx.style.top = Math.max(8, Math.min(y, innerHeight - hh - 8)) + 'px';
+}
 document.addEventListener('contextmenu', e => {
   const el = e.target.closest('.day[data-t], .wrow[data-t]');
-  const x = el && (S.cache[S.ym] || {})[el.dataset.t];
-  if (!x || !x.pdf_url || x.basi) return ctxClose();      // hanya bila PDF sudah siap (✓); selain itu menu bawaan browser
-  e.preventDefault();
-  ctx.innerHTML = `<button data-copy="${esc(x.pdf_url)}">📋 Salin link PDF<small>${tglIndo(el.dataset.t)}</small></button>`;
-  ctx.hidden = false;
-  ctx.style.left = Math.max(8, Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8)) + 'px';
-  ctx.style.top = Math.max(8, Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8)) + 'px';
+  if (!el) return ctxClose();
+  e.preventDefault(); ctxOpen(el.dataset.t, e.clientX, e.clientY);
 });
-ctx.onclick = e => { const b = e.target.closest('[data-copy]'); if (b) salin(b.dataset.copy, 'Link PDF disalin'); ctxClose(); };
+ctx.onclick = e => {
+  const b = e.target.closest('[data-act]'); ctxClose(); if (!b) return;
+  const t = b.dataset.t, a = b.dataset.act;
+  if (a === 'add') tambahKegiatan(t);
+  if (a === 'copy') salin(cacheOf(t).pdf_url, 'Link PDF disalin');
+  if (a === 'pdf') aksiPdf(t);
+};
 document.addEventListener('click', ctxClose);
 addEventListener('scroll', ctxClose, true); addEventListener('resize', ctxClose);
 addEventListener('keydown', e => { if (e.key === 'Escape') ctxClose(); });
