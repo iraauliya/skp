@@ -1,6 +1,6 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbx3eeM-W9MYFLBg52j92xZdqMM5m7OtaAvaKMGquJ77aoaL5x78f7jpBQoWSXAdgTOE/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwQsw9cUzbMujDn1fnEhycGWjSdo-fBLqtRS6AK8gbgJ874-u0-R2Bo8WP8B1TcE9FF/exec';
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
@@ -175,7 +175,7 @@ function renderWeeks(m) {
           <div class="wd"><b>${HARI_S[dow(t)]}</b> ${parse(t)[2]} ${BLN_S[mo - 1]}${t === now ? '<em class="tdy">Hari ini</em>' : ''}</div>
           <div class="wr">${x ? chips(x.rhk) + ` <span class="muted">${x.jumlah} kegiatan</span>` : '<span class="muted">Belum ada kegiatan</span>'}</div>
           <div class="wp">${x ? s.i + ' ' + s.t : ''}</div>
-          <div class="wa">${x && x.pdf_url ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="dots" data-menu="${t}" aria-label="Menu tanggal">⋮</button></div>
+          <div class="wa">${x && x.pdf_url && !x.basi ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="dots" data-menu="${t}" aria-label="Menu tanggal">⋮</button></div>
         </div>`;
       }).join('') + '</section>';
   }).join('');
@@ -350,7 +350,7 @@ const ctxClose = () => { ctx.hidden = true; };
 function ctxOpen(t, x, y, kanan) {
   const d = cacheOf(t);
   let h = `<div class="ctx-h">${tglIndo(t)}</div><button data-act="add" data-t="${t}">➕ Tambahkan kegiatan</button>`;
-  if (d?.pdf_url) h += `<button data-act="copy" data-t="${t}">📋 Salin link PDF${d.basi ? '<small>PDF belum memuat perubahan terakhir</small>' : ''}</button>`;
+  if (d?.pdf_url && !d.basi) h += `<button data-act="copy" data-t="${t}">📋 Salin link PDF</button>`;   // tidak ditawarkan bila PDF sudah usang
   if (d && (d.basi || !d.pdf_url)) h += `<button data-act="pdf" data-t="${t}">🔄 ${d.pdf_url ? 'Perbarui' : 'Buat'} PDF<small>${d.pdf_url ? 'Ada kegiatan yang belum masuk PDF' : 'Belum ada PDF untuk tanggal ini'}</small></button>`;
   ctx.innerHTML = h; ctx.hidden = false;
   const w = ctx.offsetWidth, hh = ctx.offsetHeight, left = kanan ? x - w : x;
