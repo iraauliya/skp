@@ -55,7 +55,7 @@
           <span><i class="sw"></i>Belum ada kegiatan</span>
           <span><i class="sw today"></i>Hari ini</span>
         </div>
-        <p class="muted hint">Klik kanan (di HP: tekan lama) pada hari bertanda ✓ untuk langsung menyalin link PDF-nya.</p>
+        <p class="muted hint">Klik kanan atau ketuk <b>⋮</b> pada sebuah tanggal untuk menu cepat: tambahkan kegiatan, salin link PDF, atau perbarui PDF.</p>
         <div id="cal"></div>
         <div id="weeks" hidden></div>
       </section>
@@ -73,7 +73,8 @@
     </div>
     <button id="hClose" aria-label="Tutup" autofocus>✕</button>
   </div>
-  <div class="layout">
+  <div class="hload" id="hLoad"><div class="spin"></div><div><b>Memuat kegiatan</b><p id="hLoadMsg"></p></div></div>
+  <div class="layout" id="hContent" hidden>
     <div class="panel-tgl card">
       <label for="waktu">Waktu kerja</label>
       <input id="waktu" placeholder="07.00 – 16.00">
@@ -109,19 +110,21 @@
 <!-- Form kegiatan -->
 <dialog id="dlgForm"><form id="frm">
   <h3 id="fTitle">Kegiatan</h3>
+  <p class="muted">Semua isian bertanda <span class="req">*</span> wajib diisi.</p>
   <div class="row3">
-    <div><label for="fMulai">Jam mulai</label><input type="time" id="fMulai" required></div>
-    <div><label for="fSelesai">Jam selesai</label><input type="time" id="fSelesai" required></div>
-    <div><label for="fRhk">RHK</label>
+    <div><label for="fMulai">Jam mulai <span class="req">*</span></label><input type="time" id="fMulai" required></div>
+    <div><label for="fSelesai">Jam selesai <span class="req">*</span></label><input type="time" id="fSelesai" required></div>
+    <div><label for="fRhk">RHK <span class="req">*</span></label>
       <select id="fRhk"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
   </div>
-  <label for="fRencana">Rencana Aksi <span class="muted">(tanpa “(RHK n)”, ditambahkan otomatis)</span></label>
+  <label for="fRencana">Rencana Aksi <span class="req">*</span> <span class="muted">(tanpa “(RHK n)”, ditambahkan otomatis)</span></label>
   <input id="fRencana" list="saran" required autocomplete="off"><datalist id="saran"></datalist>
-  <label for="fUraian">Uraian Kegiatan</label><textarea id="fUraian"></textarea>
-  <label for="fHasil">Hasil</label><textarea id="fHasil"></textarea>
-  <label for="fFoto">Foto</label>
+  <label for="fUraian">Uraian Kegiatan <span class="req">*</span></label><textarea id="fUraian" required></textarea>
+  <label for="fHasil">Hasil <span class="req">*</span></label><textarea id="fHasil" required></textarea>
+  <label for="fFoto">Foto <span class="req">*</span> <span class="muted">(minimal 1)</span></label>
   <input type="file" id="fFoto" accept="image/*" multiple>
   <div class="thumbs" id="fThumbs"></div>
+  <p class="err" id="fErr"></p>
   <div class="actions"><button type="button" id="fBatal">Batal</button><button class="pr" id="fSimpan">Simpan</button></div>
 </form></dialog>
 
