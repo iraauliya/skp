@@ -43,53 +43,56 @@
             <button id="mNow">Hari ini</button>
           </div>
           <div class="seg">
-            <button data-v="bulan" class="on">Kalender</button>
+            <button data-v="bulan" class="on">Harian</button>
             <button data-v="minggu">Mingguan</button>
           </div>
         </div>
         <div id="stat" class="stat"></div>
+        <div class="legend" aria-label="Keterangan warna">
+          <span class="s-ok"><i class="sw"></i><b>✓</b> PDF siap</span>
+          <span class="s-warn"><i class="sw"></i><b>⚠</b> PDF perlu diperbarui</span>
+          <span class="s-bad"><i class="sw"></i><b>○</b> PDF belum dibuat</span>
+          <span><i class="sw"></i>Belum ada kegiatan</span>
+          <span><i class="sw today"></i>Hari ini</span>
+        </div>
+        <p class="muted hint">Klik kanan (di HP: tekan lama) pada hari bertanda ✓ untuk langsung menyalin link PDF-nya.</p>
         <div id="cal"></div>
         <div id="weeks" hidden></div>
-        <div class="legend">
-          <span><i class="lg ok">✓</i> PDF siap</span>
-          <span><i class="lg warn">⚠</i> PDF perlu diperbarui</span>
-          <span><i class="lg no">○</i> PDF belum dibuat</span>
-        </div>
-      </section>
-
-      <!-- ===== Detail satu hari ===== -->
-      <section id="vwHari" hidden>
-        <div class="toolbar">
-          <button id="hBack">← Kembali</button>
-          <div class="monthnav">
-            <button id="hPrev" aria-label="Hari sebelumnya">‹</button>
-            <h2 id="hLabel"></h2>
-            <button id="hNext" aria-label="Hari berikutnya">›</button>
-          </div>
-        </div>
-        <div class="layout">
-          <div class="panel-tgl card">
-            <label for="waktu">Waktu kerja</label>
-            <input id="waktu" placeholder="07.00 – 16.00">
-            <div id="ringkas"></div>
-          </div>
-          <div class="content">
-            <div id="list"></div>
-            <button class="pr" id="btnTambah">+ Tambah Kegiatan</button>
-          </div>
-          <div class="panel-pdf card">
-            <b>PDF Bukti Dukung</b>
-            <div id="pdfInfo" class="muted"></div>
-            <div class="row">
-              <button class="pr" id="btnPdf">Buat PDF</button>
-              <button id="btnSalin">Salin link</button>
-            </div>
-          </div>
-        </div>
       </section>
     </main>
   </div>
 </div>
+
+<!-- Detail satu hari (modal) -->
+<dialog id="dlgHari">
+  <div class="dh-head">
+    <div class="monthnav">
+      <button id="hPrev" aria-label="Hari sebelumnya">‹</button>
+      <h2 id="hLabel"></h2>
+      <button id="hNext" aria-label="Hari berikutnya">›</button>
+    </div>
+    <button id="hClose" aria-label="Tutup" autofocus>✕</button>
+  </div>
+  <div class="layout">
+    <div class="panel-tgl card">
+      <label for="waktu">Waktu kerja</label>
+      <input id="waktu" placeholder="07.00 – 16.00">
+      <div id="ringkas"></div>
+    </div>
+    <div class="content">
+      <div id="list"></div>
+      <button class="pr" id="btnTambah">+ Tambah Kegiatan</button>
+    </div>
+    <div class="panel-pdf card">
+      <b>PDF Bukti Dukung</b>
+      <div id="pdfInfo" class="muted"></div>
+      <div class="row">
+        <button class="pr" id="btnPdf">Buat PDF</button>
+        <button id="btnSalin">Salin link</button>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <!-- Token / pengaturan (wajib bila token belum ada) -->
 <dialog id="dlgCfg"><form id="frmTok">
@@ -128,6 +131,7 @@
   <div><b id="ldTitle">Memuat…</b><p id="ldMsg"></p><p id="ldTime"></p></div>
 </dialog>
 
+<div id="ctx" class="ctx" hidden></div>
 <div id="toast" popover="manual" role="status"></div>
 <script src="app.js"></script>
 </body>
