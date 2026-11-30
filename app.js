@@ -1,6 +1,6 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbx5zbvExxHbqIaFtL8GOJw-D168WOzV9RJ2RPEo6Oj81Xtmcvm_wca1JjchtrN_a80u/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwN7DN746vPrwAq9XHFeDegiem7yZFZicpam_62T6TVN4g6uxY_UMx1VPSmV2QqS-kf/exec';
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
@@ -116,15 +116,13 @@ $('#btnSide').onclick = () => {
   else { shell.classList.toggle('collapsed'); localStorage.setItem('bd_col', shell.classList.contains('collapsed') ? 1 : 0); }
 };
 $('#scrim').onclick = () => shell.classList.remove('open');
-$('#menuLaporan').onclick = e => { e.preventDefault(); shell.classList.remove('open'); if (S.v === 'hari') kembali(); };
+$('#menuLaporan').onclick = e => { e.preventDefault(); shell.classList.remove('open'); };
 
 /* ---------- Tampilan Laporan: kalender & mingguan ---------- */
 function showView(v) {
   S.v = v;
-  $('#vwLap').hidden = v === 'hari'; $('#vwHari').hidden = v !== 'hari';
   $('#cal').hidden = v !== 'bulan'; $('#weeks').hidden = v !== 'minggu';
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  window.scrollTo(0, 0);
 }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { showView(b.dataset.v); renderLap(); });
 $('#mPrev').onclick = () => gantiBulan(addMonth(S.ym, -1));
@@ -139,24 +137,25 @@ async function loadBulan(ym, force, ld) {
   S.cache[ym] = m; renderLap();
 }
 function stat(x) {
-  if (!x.pdf_url) return { c: 'no', i: '○', t: 'PDF belum dibuat' };
-  return x.basi ? { c: 'warn', i: '⚠', t: 'PDF perlu diperbarui' } : { c: 'ok', i: '✓', t: 'PDF siap' };
+  if (!x.pdf_url) return { k: 'bad', i: '○', t: 'PDF belum dibuat' };
+  return x.basi ? { k: 'warn', i: '⚠', t: 'PDF perlu diperbarui' } : { k: 'ok', i: '✓', t: 'PDF siap' };
 }
 function renderLap() {
   $('#mLabel').textContent = fmtBulan(S.ym);
-  const m = S.cache[S.ym] || {}, a = Object.values(m);
-  $('#stat').innerHTML = `<div><b>${a.length}</b><span>Hari terisi</span></div>
-    <div><b>${a.filter(x => x.pdf_url && !x.basi).length}</b><span>PDF siap</span></div>
-    <div><b>${a.filter(x => !x.pdf_url || x.basi).length}</b><span>Perlu PDF / diperbarui</span></div>`;
+  const m = S.cache[S.ym] || {}, a = Object.values(m), n = k => a.filter(x => stat(x).k === k).length;
+  $('#stat').innerHTML = `<div><b>${a.length}</b><span>Hari ada kegiatan</span></div>
+    <div class="s-ok"><b>${n('ok')}</b><span>✓ PDF siap</span></div>
+    <div class="s-warn"><b>${n('warn')}</b><span>⚠ Perlu diperbarui</span></div>
+    <div class="s-bad"><b>${n('bad')}</b><span>○ PDF belum dibuat</span></div>`;
   S.v === 'minggu' ? renderWeeks(m) : renderCal(m);
 }
 function renderCal(m) {
   const [y, mo] = parse(S.ym), n = new Date(y, mo, 0).getDate(), lead = dow(ymd(y, mo, 1)), now = hariIni();
   let h = HARI_S.map(x => `<div class="ch">${x}</div>`).join('') + '<div class="day empty"></div>'.repeat(lead);
   for (let d = 1; d <= n; d++) {
-    const t = ymd(y, mo, d), x = m[t];
-    h += `<button class="day${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}${x ? ' has' : ''}" data-t="${t}" aria-label="${tglIndo(t)}">
-      <span class="num">${d}</span>${x ? chips(x.rhk) + `<span class="st ${stat(x).c}" title="${stat(x).t}">${stat(x).i}</span>` : ''}</button>`;
+    const t = ymd(y, mo, d), x = m[t], s = x && stat(x);
+    h += `<button class="day${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}${x ? ' has s-' + s.k : ''}" data-t="${t}" aria-label="${tglIndo(t)}${x ? ', ' + s.t : ''}">
+      <span class="num">${d}</span>${x ? chips(x.rhk) + `<span class="cnt">${x.jumlah} kegiatan</span><span class="st" title="${s.t}">${s.i}</span>` : ''}</button>`;
   }
   $('#cal').innerHTML = `<div class="cal">${h}</div>`;
 }
@@ -171,10 +170,10 @@ function renderWeeks(m) {
       <button data-wk="${i}">Salin link minggu ini</button></div>` +
       w.map(t => {
         const x = m[t], s = x && stat(x);
-        return `<div class="wrow${dow(t) >= 5 ? ' wk' : ''}${t === now ? ' today' : ''}" data-t="${t}">
-          <div class="wd"><b>${HARI_S[dow(t)]}</b> ${parse(t)[2]} ${BLN_S[mo - 1]}</div>
+        return `<div class="wrow${dow(t) >= 5 ? ' wk' : ''}${x ? ' has s-' + s.k : ''}" data-t="${t}">
+          <div class="wd"><b>${HARI_S[dow(t)]}</b> ${parse(t)[2]} ${BLN_S[mo - 1]}${t === now ? '<em class="tdy">Hari ini</em>' : ''}</div>
           <div class="wr">${x ? chips(x.rhk) + ` <span class="muted">${x.jumlah} kegiatan</span>` : '<span class="muted">Belum ada kegiatan</span>'}</div>
-          <div class="wp ${x ? s.c : 'no'}">${x ? s.i + ' ' + s.t : ''}</div>
+          <div class="wp">${x ? s.i + ' ' + s.t : ''}</div>
           <div class="wa">${x && x.pdf_url ? `<button data-copy="${x.pdf_url}">Salin link</button>` : ''}<button class="${x ? '' : 'pr'}">${x ? 'Buka' : 'Isi'}</button></div>
         </div>`;
       }).join('') + '</section>';
@@ -191,18 +190,26 @@ $('#weeks').onclick = e => {
   const r = e.target.closest('[data-t]'); if (r) bukaHari(r.dataset.t);
 };
 
-/* ---------- Detail hari ---------- */
+/* ---------- Detail hari (modal) ---------- */
+const dh = $('#dlgHari');
 async function bukaHari(t) {
   try {
     S.d = await api('hari', { tanggal: t }, ['Memuat kegiatan', `Mengambil kegiatan ${tglIndo(t)} dari Google Sheet…`]);
-    S.tgl = t; showView('hari'); renderHari();
+    S.tgl = t; renderHari(); dh.scrollTop = 0;
+    if (!dh.open) dh.showModal();
   } catch (e) { toastErr(e); }
 }
-function kembali() { S.ym = S.tgl.slice(0, 7); showView(S.lastLap || 'bulan'); loadBulan(S.ym).catch(toastErr); }
-$('#hBack').onclick = kembali;
+$('#hClose').onclick = () => dh.close();
+let downEl = null;
+dh.addEventListener('mousedown', e => downEl = e.target);
+dh.addEventListener('click', e => { if (e.target === dh && downEl === dh) dh.close(); });   // klik area gelap = tutup
+dh.addEventListener('close', () => {
+  if (!S.tgl) return;
+  const ym = S.tgl.slice(0, 7);
+  if (ym !== S.ym) { S.ym = ym; loadBulan(ym).catch(toastErr); } else renderLap();
+});
 $('#hPrev').onclick = () => bukaHari(addDays(S.tgl, -1));
 $('#hNext').onclick = () => bukaHari(addDays(S.tgl, 1));
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => S.lastLap = b.dataset.v));
 
 function syncCache() {   // perbarui kalender/mingguan tanpa memuat ulang
   const d = S.d, ym = S.tgl.slice(0, 7), m = (S.cache[ym] ||= {});
@@ -311,6 +318,24 @@ $('#frm').onsubmit = async e => {
     $('#dlgForm').close(); renderHari(); toast('Tersimpan');
   } catch (err) { toastErr(err); }
 };
+
+/* ---------- Klik kanan: salin link PDF ---------- */
+const ctx = $('#ctx');
+const ctxClose = () => { ctx.hidden = true; };
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest('.day[data-t], .wrow[data-t]');
+  const x = el && (S.cache[S.ym] || {})[el.dataset.t];
+  if (!x || !x.pdf_url || x.basi) return ctxClose();      // hanya bila PDF sudah siap (✓); selain itu menu bawaan browser
+  e.preventDefault();
+  ctx.innerHTML = `<button data-copy="${esc(x.pdf_url)}">📋 Salin link PDF<small>${tglIndo(el.dataset.t)}</small></button>`;
+  ctx.hidden = false;
+  ctx.style.left = Math.max(8, Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8)) + 'px';
+  ctx.style.top = Math.max(8, Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8)) + 'px';
+});
+ctx.onclick = e => { const b = e.target.closest('[data-copy]'); if (b) salin(b.dataset.copy, 'Link PDF disalin'); ctxClose(); };
+document.addEventListener('click', ctxClose);
+addEventListener('scroll', ctxClose, true); addEventListener('resize', ctxClose);
+addEventListener('keydown', e => { if (e.key === 'Escape') ctxClose(); });
 
 /* ---------- Mulai ---------- */
 sapaRender(); setInterval(sapaRender, 60000);
