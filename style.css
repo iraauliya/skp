@@ -67,23 +67,27 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .ch{text-align:center;font-size:12px;font-weight:700;color:var(--mu);padding:4px 0}
 .ch:nth-child(n+6){color:var(--bad)}
-.day{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:92px;padding:8px;text-align:left;border-radius:12px;background:var(--card)}
+.day{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:92px;padding:8px;text-align:left;border-radius:12px;background:var(--card);border:1px solid var(--bd);cursor:pointer}
+.day:not(.empty):hover{border-color:var(--pr)}
+.day .top{display:flex;justify-content:space-between;align-items:center;width:100%}
+.day .tr{display:flex;align-items:center;gap:2px;margin:-4px -5px 0 0}
 .day.empty{background:none;border:0;pointer-events:none}
 .day .num{font-weight:600;line-height:1.5}.day.wk .num{color:var(--bad)}
 .day.has{background:color-mix(in srgb,var(--sc) 16%,var(--card));border-color:color-mix(in srgb,var(--sc) 55%,var(--bd))}
 .day.has:hover{border-color:var(--sc)}
-.day .st{position:absolute;right:8px;top:7px;font-size:14px;font-weight:700;color:var(--sc)}
+.day .st{font-size:14px;font-weight:700;color:var(--sc)}
 .day .cnt{font-size:11px;color:var(--mu)}
 .day.today{outline:2px solid var(--pr);outline-offset:1px}
 .day.today .num{background:var(--pr);color:#fff;border-radius:99px;padding:0 9px}
+.dots{min-height:0;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;font-size:18px;line-height:1;color:var(--mu)}
+.dots:hover{background:color-mix(in srgb,var(--tx) 14%,transparent);color:var(--tx)}
 .chips{display:flex;flex-wrap:wrap;gap:3px}
 .chips i{font-style:normal;display:inline-grid;place-items:center;width:19px;height:19px;border-radius:6px;color:#fff;font-size:11px;font-weight:700}
 
 /* ===== Tampilan Mingguan ===== */
-.week{margin:0 0 26px;border:1px solid var(--bd);border-left:8px solid var(--wc,var(--pr));border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--sh)}
-.week:nth-child(3n+2){--wc:#14b8a6}.week:nth-child(3n){--wc:#a78bfa}
-.week-h{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 14px;background:color-mix(in srgb,var(--wc) 14%,var(--card));border-bottom:2px solid var(--wc)}
-.week-h b{font-size:15px}.week-h .muted{margin-left:8px}
+.week{margin:0 0 26px;border:1px solid var(--bd);border-left:8px solid var(--pr);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--sh)}
+.week-h{display:flex;flex-direction:column;gap:2px;padding:11px 14px;background:color-mix(in srgb,var(--pr) 16%,var(--bg));border-bottom:2px solid var(--pr)}
+.week-h b{font-size:15px}
 .wrow{display:grid;grid-template-columns:150px 1fr 190px auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--bd);border-left:5px solid transparent;cursor:pointer}
 .week-h+.wrow{border-top:0}
 .wrow:hover{background:var(--pr2)}
@@ -96,13 +100,20 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 
 /* ===== Menu klik kanan ===== */
 .ctx{position:fixed;z-index:1000;min-width:230px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px #0006;padding:6px}
-.ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:0;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px}
+.ctx-h{padding:6px 10px 4px;font-size:12px;color:var(--mu)}
+.ctx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:0;border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px}
 .ctx button:hover{background:var(--pr2)}.ctx small{color:var(--mu)}
 
 /* ===== Modal detail hari ===== */
-dialog{border:0;border-radius:16px;padding:18px;width:min(520px,94vw);max-height:92dvh;overflow:auto;background:var(--card);color:var(--tx)}
-dialog::backdrop{background:#0f172a99}
-#dlgHari{width:min(1000px,96vw);max-height:94dvh;padding:0;background:var(--bg)}
+dialog{border:2px solid color-mix(in srgb,var(--pr) 45%,var(--bd));border-radius:16px;padding:18px;width:min(520px,94vw);max-height:88dvh;overflow:auto;background:var(--card);color:var(--tx);box-shadow:0 24px 70px #000b}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog[open]{animation:pop .16s ease-out}
+dialog[open]::backdrop{animation:fade .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@keyframes fade{from{opacity:0}}
+.req{color:var(--bad);font-weight:700}
+#dlgHari{width:min(880px,92vw);max-height:80dvh;padding:0;background:var(--bg)}
+.hload{display:flex;gap:14px;align-items:center;padding:34px 22px}.hload p{margin:2px 0 0;color:var(--mu);font-size:14px}
 .dh-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
 .dh-head .monthnav h2{font-size:17px;min-width:0}
 #hClose{width:42px;padding:0}
@@ -121,7 +132,7 @@ dialog::backdrop{background:#0f172a99}
 
 /* ===== Dialog lain, loading, toast ===== */
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-18px;padding:10px 0 4px;background:var(--card)}
-#dlgForm{width:min(600px,94vw)}
+#dlgForm{width:min(600px,94vw);max-height:90dvh}
 #loading[open]{display:flex}
 #loading{width:min(440px,92vw);gap:16px;align-items:center;padding:20px}
 #loading::backdrop{background:#0f172ab3;backdrop-filter:blur(2px);cursor:wait}
@@ -143,13 +154,14 @@ dialog::backdrop{background:#0f172a99}
   main{padding:10px 10px 60px}
   .stat{grid-template-columns:1fr 1fr}
   .cal{gap:4px}.day{min-height:62px;padding:5px;gap:4px;border-radius:9px}
-  .day .st{right:4px;top:4px;font-size:11px}.day .cnt{display:none}
+  .day .st,.day .cnt{display:none}
+  .dots{width:24px;height:24px;font-size:16px}.day .tr{margin:-3px -3px 0 0}
   .chips i{width:15px;height:15px;font-size:10px;border-radius:4px}
   .day.today .num{padding:0 6px}
   .monthnav h2{min-width:0;flex:1;font-size:16px}.monthnav{flex:1}.seg{width:100%}.seg button{flex:1}
   .wrow{grid-template-columns:1fr auto;grid-template-areas:"d a" "r a" "p a"}
   .wd{grid-area:d}.wr{grid-area:r}.wp{grid-area:p}.wa{grid-area:a;flex-direction:column}
-  #dlgForm,#dlgHari{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  #dlgForm,#dlgHari{width:94vw;max-height:86dvh}
 }
 
 /* ===== Desktop ===== */
