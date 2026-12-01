@@ -1,6 +1,6 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbzQcDcrt6IWaaQylfbOSoKAYz4MkM86kntGh7w1HYdgxRC6L9kOwZvGWFZwvE8sASW9/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby-NxwuMF1vVayZeeLnXODIELzqSO_Hde1QbGCWdTYKWrIzEdMnLmoMOwmEqRQBbGRi/exec';
 const BACKEND_VERSI = '2026-12-01c';   // harus sama dengan VERSI di Code.gs
 /* ===================================== */
 
