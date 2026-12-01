@@ -1,7 +1,7 @@
 /* ============ PENGATURAN ============ */
 // Tempel URL Web App dari Apps Script (hasil Deploy, berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbyRj_cTDkeba_B9Zfi9ogRhEfSOtC_sgP4VLMsp2Zh1XDJnTdDNv2eToW8g07dKpV2i/exec';
-const BACKEND_VERSI = '2026-12-01b';   // harus sama dengan VERSI di Code.gs
+const API_URL = 'https://script.google.com/macros/s/AKfycbzQcDcrt6IWaaQylfbOSoKAYz4MkM86kntGh7w1HYdgxRC6L9kOwZvGWFZwvE8sASW9/exec';
+const BACKEND_VERSI = '2026-12-01c';   // harus sama dengan VERSI di Code.gs
 /* ===================================== */
 
 const $ = s => document.querySelector(s);
@@ -19,7 +19,7 @@ const S = {
   touched: {}    // tanggal -> waktu perubahan terakhir selesai
 };
 try { S.cache = JSON.parse(localStorage.getItem('bd_cache') || '{}'); } catch (e) { S.cache = {}; }
-let F = { id: '', lama: [], hapus: [], baru: [] };
+let F = { id: '', lama: [], hapus: [], baru: [], docs: [] };
 const JOBS = [], busy = { data: false, pdf: false };
 let seq = 0;
 
@@ -200,7 +200,7 @@ function viewDay(t) {
   for (const j of jobsOf(t)) {
     if (j.type === 'simpan') {
       const it = j.item, rec = { id: it.id || j.tmp, jam_mulai: it.jam_mulai, jam_selesai: it.jam_selesai, rhk: it.rhk, rencana_aksi: it.rencana_aksi,
-        uraian: it.uraian, hasil: it.hasil, foto: [...it.keep, ...it.baru], st: j.status, jobId: j.id };
+        uraian: it.uraian, hasil: it.hasil, foto: [...it.keep, ...it.baru], dokumen: it.dokumen || [], st: j.status, jobId: j.id };
       const i = v.kegiatan.findIndex(k => k.id === rec.id);
       i >= 0 ? v.kegiatan[i] = rec : v.kegiatan.push(rec); v.dataPend = true;
     } else if (j.type === 'hapus' && j.status !== 'gagal') { v.kegiatan = v.kegiatan.filter(k => k.id !== j.target); v.dataPend = true; }
@@ -392,6 +392,7 @@ function kartu(k, i) {
     <div class="ra">${esc(k.rencana_aksi)}</div>
     <div class="muted">${esc(k.uraian).slice(0, 140)}${k.uraian.length > 140 ? '…' : ''}</div>
     <div class="thumbs">${k.foto.map(f => `<img src="${thumb(f)}" loading="lazy" alt="">`).join('')}</div>
+    ${(k.dokumen || []).map(d => `<div class="doc">📎 <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.label || d.url)}</a></div>`).join('')}
     <div class="btns">${aksi}</div></div>`;
 }
 function renderHari() {
@@ -441,12 +442,12 @@ function tambahKegiatan(t) {   // dari menu ⋮ / klik kanan: form langsung munc
 
 /* ---------- Form kegiatan ---------- */
 function bukaForm(k) {
-  F = { id: k?.id || '', lama: k ? [...k.foto] : [], hapus: [], baru: [] };
+  F = { id: k?.id || '', lama: k ? [...k.foto] : [], hapus: [], baru: [], docs: (k?.dokumen || []).map(d => ({ label: d.label || '', url: d.url || '' })) };
   $('#fTitle').textContent = k ? 'Edit Kegiatan' : 'Tambah Kegiatan';
   $('#fMulai').value = k?.jam_mulai || ''; $('#fSelesai').value = k?.jam_selesai || '';
   $('#fRhk').value = k?.rhk || '1'; $('#fRencana').value = k?.rencana_aksi || '';
   $('#fUraian').value = k?.uraian || ''; $('#fHasil').value = k?.hasil || ''; $('#fFoto').value = '';
-  $('#fErr').textContent = ''; renderSaran(); fotoRender();
+  $('#fErr').textContent = ''; renderSaran(); fotoRender(); docsRender();
   if (!$('#dlgForm').open) $('#dlgForm').showModal();
 }
 function fotoRender() {
@@ -460,6 +461,16 @@ $('#fThumbs').onclick = e => {
   if (d.b !== undefined) F.baru.splice(+d.b, 1);
   fotoRender();
 };
+/* Link dokumen bukti (file diunggah ke Google Drive dulu, lalu link-nya ditempel di sini) */
+function docsRender() {
+  $('#fDocs').innerHTML = F.docs.map((d, i) => `<div class="docrow"><div class="docin">
+      <input data-i="${i}" data-f="label" placeholder="Judul dokumen, mis. Buku Materi Pembelajaran" value="${esc(d.label)}" autocomplete="off">
+      <input data-i="${i}" data-f="url" type="url" inputmode="url" placeholder="https://drive.google.com/…" value="${esc(d.url)}" autocomplete="off"></div>
+      <button type="button" class="x2" data-del="${i}" aria-label="Hapus link">✕</button></div>`).join('');
+}
+$('#fDocs').oninput = e => { const i = e.target.dataset.i; if (i !== undefined) { F.docs[+i][e.target.dataset.f] = e.target.value; $('#fErr').textContent = ''; } };
+$('#fDocs').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { F.docs.splice(+b.dataset.del, 1); docsRender(); } };
+$('#fDocAdd').onclick = () => { F.docs.push({ label: '', url: '' }); docsRender(); $('#fDocs').querySelector('.docrow:last-child input')?.focus(); };
 function compress(file, max = 1600, q = .8) {
   return new Promise((ok, no) => {
     const im = new Image(), u = URL.createObjectURL(file);
@@ -491,11 +502,14 @@ $('#frm').onsubmit = e => {
   const v = { jam_mulai: $('#fMulai').value, jam_selesai: $('#fSelesai').value, rhk: $('#fRhk').value,
     rencana_aksi: $('#fRencana').value.trim(), uraian: $('#fUraian').value.trim(), hasil: $('#fHasil').value.trim() };
   if (Object.values(v).some(x => !x)) return ($('#fErr').textContent = 'Semua isian wajib diisi (tidak boleh kosong atau hanya spasi).');
-  if (F.lama.length + F.baru.length < 1) return ($('#fErr').textContent = 'Foto wajib diunggah, minimal 1.');
-  const t = S.tgl, item = { id: F.id, ...v, keep: [...F.lama], baru: [...F.baru] };
+  const dokumen = F.docs.map(d => ({ label: d.label.trim(), url: d.url.trim() })).filter(d => d.label || d.url);
+  const salah = dokumen.find(d => !/^https?:\/\/\S+$/i.test(d.url));
+  if (salah) return ($('#fErr').textContent = salah.url ? 'Link dokumen harus diawali https:// (contoh: link dari Google Drive).' : `Link untuk "${salah.label}" belum diisi.`);
+  if (F.lama.length + F.baru.length + dokumen.length < 1) return ($('#fErr').textContent = 'Bukti wajib: minimal 1 foto atau 1 link dokumen.');
+  const t = S.tgl, item = { id: F.id, ...v, keep: [...F.lama], baru: [...F.baru], dokumen };
   addJob({
     lane: 'data', type: 'simpan', action: 'simpan', tgl: t, label: F.id ? 'Ubah kegiatan' : 'Simpan kegiatan', tmp: 'tmp' + Date.now(), item,
-    payload: { tanggal: t, item: { id: F.id, ...v, hapus_foto: F.hapus, foto_baru: F.baru.map((u, i) => ({ name: 'f' + i, data: u.split(',')[1] })) } }
+    payload: { tanggal: t, item: { id: F.id, ...v, dokumen, hapus_foto: F.hapus, foto_baru: F.baru.map((u, i) => ({ name: 'f' + i, data: u.split(',')[1] })) } }
   });
   $('#dlgForm').close(); toast('Menyimpan di latar belakang…');
 };
