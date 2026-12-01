@@ -173,3 +173,22 @@ dialog[open]::backdrop{animation:fade .16s ease-out}
   #dlgHari .layout{grid-template-columns:1fr 330px;grid-template-areas:"content tgl" "content pdf";column-gap:16px;align-items:start}
   .item .btns{justify-content:flex-start}
 }
+
+/* ===== Proses latar belakang ===== */
+.mini-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:sp .8s linear infinite;vertical-align:-2px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);white-space:nowrap}
+.qwrap{position:relative}
+.q-btn{min-height:36px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+  background:color-mix(in srgb,var(--pr) 18%,var(--card));border-color:color-mix(in srgb,var(--pr) 50%,var(--bd))}
+.q-btn.bad{background:color-mix(in srgb,var(--bad) 18%,var(--card));border-color:var(--bad);color:var(--bad)}
+.qpop{position:absolute;right:0;top:46px;width:min(380px,92vw);max-height:60dvh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px #0006;padding:6px;z-index:20}
+.qi{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;font-size:14px}
+.qi+.qi{border-top:1px solid var(--bd)}.qi.gagal .muted:last-child{color:var(--bad)}
+.qa{display:flex;flex-direction:column;gap:4px}.qa button{min-height:32px;padding:2px 10px;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;margin-left:4px}
+.pill.wait{background:color-mix(in srgb,var(--pr) 18%,var(--card));color:var(--pr)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,var(--card));color:var(--bad)}
+.item.pend{opacity:.85;border-style:dashed}
+.pop-v{padding:6px 12px 4px;border-top:1px solid var(--bd);margin-top:4px}
+.dh-head .monthnav{flex:1}
+@media(max-width:600px){.q-btn{font-size:12px;padding:4px 9px}}
