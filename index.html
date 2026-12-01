@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
 <title>Bukti Dukung Harian</title>
-<link rel="icon" type="image/png" href="favicon.ico">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -62,6 +61,7 @@
           <span><i class="sw"></i>Belum ada kegiatan</span>
           <span><i class="sw today"></i>Hari ini</span>
         </div>
+        <p class="muted hint">Klik kanan atau ketuk <b>⋮</b> pada sebuah tanggal untuk menu cepat: tambahkan kegiatan, salin link PDF, atau perbarui PDF.</p>
         <div id="cal"></div>
         <div id="weeks" hidden></div>
       </section>
@@ -115,7 +115,7 @@
 </form></dialog>
 
 <!-- Form kegiatan -->
-<dialog id="dlgForm"><form id="frm">
+<dialog id="dlgForm"><form id="frm" novalidate>
   <h3 id="fTitle">Kegiatan</h3>
   <p class="muted">Semua isian bertanda <span class="req">*</span> wajib diisi.</p>
   <div class="row3">
@@ -128,9 +128,13 @@
   <input id="fRencana" list="saran" required autocomplete="off"><datalist id="saran"></datalist>
   <label for="fUraian">Uraian Kegiatan <span class="req">*</span></label><textarea id="fUraian" required></textarea>
   <label for="fHasil">Hasil <span class="req">*</span></label><textarea id="fHasil" required></textarea>
-  <label for="fFoto">Foto <span class="req">*</span> <span class="muted">(minimal 1)</span></label>
+  <label for="fFoto">Foto <span class="req">*</span> <span class="muted">(bukti: minimal 1 foto atau 1 link dokumen)</span></label>
   <input type="file" id="fFoto" accept="image/*" multiple>
   <div class="thumbs" id="fThumbs"></div>
+  <label>Link dokumen bukti <span class="muted">(opsional bila sudah ada foto)</span></label>
+  <p class="muted hint2">Unggah dokumen ke Google Drive lebih dulu dan atur akses “Siapa saja yang memiliki link”, lalu tempel link-nya di sini. Link tampil di bawah foto pada PDF.</p>
+  <div id="fDocs"></div>
+  <button type="button" id="fDocAdd">+ Tambah link dokumen</button>
   <p class="err" id="fErr"></p>
   <div class="actions"><button type="button" id="fBatal">Batal</button><button class="pr" id="fSimpan">Simpan</button></div>
 </form></dialog>
