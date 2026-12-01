@@ -192,3 +192,10 @@ dialog[open]::backdrop{animation:fade .16s ease-out}
 .pop-v{padding:6px 12px 4px;border-top:1px solid var(--bd);margin-top:4px}
 .dh-head .monthnav{flex:1}
 @media(max-width:600px){.q-btn{font-size:12px;padding:4px 9px}}
+
+/* ===== Link dokumen bukti ===== */
+.hint2{margin:0 0 8px}
+.docrow{display:grid;grid-template-columns:1fr 40px;gap:6px;align-items:center;margin-bottom:8px}
+.docin{display:flex;flex-direction:column;gap:6px}
+.x2{min-height:0;width:36px;height:36px;padding:0;border-radius:50%}
+.doc{margin-top:8px;font-size:14px;word-break:break-word}
