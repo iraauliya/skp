@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
 <title>Bukti Dukung Harian</title>
-<link rel="icon" type="image/png" href="favicon.ico">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,12 +22,17 @@
     <header class="topbar">
       <button class="icon-btn" id="btnSide" aria-label="Buka atau tutup menu">☰</button>
       <h1 id="pageTitle">Laporan</h1>
+      <div class="qwrap">
+        <button id="qBtn" class="q-btn" hidden></button>
+        <div class="qpop" id="qPop" hidden></div>
+      </div>
       <div class="profile">
         <div class="greet"><small id="greetSmall"></small><b id="greetName"></b></div>
         <button class="avatar" id="btnProfile" aria-label="Profil">G</button>
         <div class="pop" id="pop" hidden>
           <button id="btnSet">⚙ Pengaturan</button>
           <button id="btnOut">🚪 Keluar</button>
+          <div class="pop-v muted" id="verInfo"></div>
         </div>
       </div>
     </header>
@@ -42,6 +46,7 @@
             <h2 id="mLabel"></h2>
             <button id="mNext" aria-label="Bulan berikutnya">›</button>
             <button id="mNow">Hari ini</button>
+            <span class="sync" id="mSync" hidden></span>
           </div>
           <div class="seg">
             <button data-v="bulan" class="on">Harian</button>
@@ -50,7 +55,7 @@
         </div>
         <div id="stat" class="stat"></div>
         <div class="legend" aria-label="Keterangan warna">
-          <span class="s-ok"><i class="sw"></i><b>✓</b> PDF siap disalin</span>
+          <span class="s-ok"><i class="sw"></i><b>✓</b> PDF siap</span>
           <span class="s-warn"><i class="sw"></i><b>⚠</b> PDF perlu diperbarui</span>
           <span class="s-bad"><i class="sw"></i><b>○</b> PDF belum dibuat</span>
           <span><i class="sw"></i>Belum ada kegiatan</span>
@@ -70,6 +75,7 @@
       <button id="hPrev" aria-label="Hari sebelumnya">‹</button>
       <h2 id="hLabel"></h2>
       <button id="hNext" aria-label="Hari berikutnya">›</button>
+      <span class="sync" id="hSync" hidden><span class="mini-spin"></span> Memperbarui…</span>
     </div>
     <button id="hClose" aria-label="Tutup" autofocus>✕</button>
   </div>
